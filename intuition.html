@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一图看懂：x'、t'、速度 v 与惯性参考系</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --content: #111827;
+      --card: #162033;
+      --border: #28354d;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #60a5fa;
+      --primary-foreground: #0b1120;
+      --error: #f87171;
+      --warning: #fbbf24;
+      --success: #34d399;
+      --chart-1: #60a5fa;
+      --chart-4: #f87171;
+    }
+    html.light {
+      --background: #f1f5f9;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --error: #dc2626;
+      --warning: #d97706;
+      --success: #059669;
+      --chart-1: #2563eb;
+      --chart-4: #dc2626;
+    }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    * { box-sizing: border-box; }
+    input[type="range"] {
+      height: 6px;
+      cursor: pointer;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("spacetime-theme");
+        var preferLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        if (saved === "light" || (!saved && preferLight)) {
+          document.documentElement.classList.add("light");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Shared Site Navigation -->
+    <nav aria-label="演示合集导航" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="text-[var(--muted-foreground)] font-medium mr-1">演示合集：</span>
+        <a href="./index.html" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors whitespace-nowrap">
+          时空图与参考系
+        </a>
+        <a href="./intuition.html" aria-current="page" class="px-2.5 py-1 rounded-md font-medium whitespace-nowrap" style="background:var(--primary);color:var(--primary-foreground);">
+          公式直觉：x'、t'、v 与惯性系
+        </a>
+      </div>
+      <a href="https://github.com/openseem/spacetime-frames-demo" target="_blank" rel="noopener noreferrer" class="text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors whitespace-nowrap">
+        GitHub 仓库 ↗
+      </a>
+    </nav>
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)]">一图看懂：x'、t'、速度 v 与惯性参考系</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          用实景站台与火车尺钟，把洛伦兹变换公式的每一项变成看得见的画面（自然单位制 <span class="font-mono">c = 1</span> 光秒/秒）。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition-colors whitespace-nowrap">
+          切换浅色
+        </button>
+        <div id="modeToggleWrap" role="tablist" aria-label="物理变换模式" class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-1 shrink-0">
+        <button id="modeLorentzBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap">
+          洛伦兹变换（相对论）
+        </button>
+        <button id="modeGalileanBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap">
+          伽利略变换（牛顿）
+        </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3-Tab Strip -->
+    <nav aria-label="演示模块" class="overflow-x-auto whitespace-nowrap flex gap-2 pb-1 -mx-1 px-1">
+      <button data-tab="coords" type="button" class="module-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        1. x'、t' 与公式逐项拆解（站台与火车时钟）
+      </button>
+      <button data-tab="velocity" type="button" class="module-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        2. v 是谁的速度？（火车 v vs 车内物体 u'）
+      </button>
+      <button data-tab="inertial" type="button" class="module-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        3. 什么是惯性参考系？（封闭车厢小球测试）
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: COORDS ==================== -->
+    <main id="panelCoords" class="space-y-4 min-w-0">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">站台 S 与火车 S' 尺钟实景对照</h2>
+            <span id="coordsModeBadge" class="text-xs px-2 py-0.5 rounded-full border font-medium whitespace-nowrap"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--primary)"></i>站台 S (x, t)</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--error)"></i>火车 S' (x', t')</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--warning)"></i>闪光事件 E</span>
+          </div>
+        </div>
+        <canvas id="coordsCanvas" class="w-full block rounded-lg border border-[var(--border)] touch-none" style="height: 310px;"></canvas>
+        <p class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
+          <span>提示：在画布上<strong>点击或左右拖动</strong>可直接改变闪光事件位置 <span class="font-mono">x</span>（并自动对齐到事件发生时刻 <span class="font-mono">t = t_E</span>）。</span>
+          <span class="font-mono tabular-nums" id="coordsClockHint">表盘转一圈 = 6 秒</span>
+        </p>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-w-0">
+        <!-- Controls -->
+        <section class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 min-w-0">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">调节参数</h3>
+
+          <!-- Train Velocity v -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="cBetaSlider" class="font-medium" style="color:var(--error)">火车速度 v（S' 相对 S）</label>
+              <span id="cBetaReadout" class="font-mono tabular-nums font-semibold text-[var(--foreground)]">+0.60 c</span>
+            </div>
+            <input id="cBetaSlider" type="range" min="-0.80" max="0.80" step="0.01" value="0.60" class="w-full accent-[var(--error)]" />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs text-[var(--muted-foreground)] mr-1">预设：</span>
+              <button data-cbeta="-0.60" type="button" class="cbeta-btn px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]">-0.6c</button>
+              <button data-cbeta="0" type="button" class="cbeta-btn px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]">0</button>
+              <button data-cbeta="0.60" type="button" class="cbeta-btn px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]">+0.6c</button>
+              <button data-cbeta="0.80" type="button" class="cbeta-btn px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]">+0.8c</button>
+            </div>
+          </div>
+
+          <!-- Station time t -->
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="cTimeSlider" class="font-medium" style="color:var(--primary)">当前站台时间 t</label>
+              <span id="cTimeReadout" class="font-mono tabular-nums font-semibold text-[var(--foreground)]">+1.20 s</span>
+            </div>
+            <input id="cTimeSlider" type="range" min="-1.50" max="3.50" step="0.01" value="1.20" class="w-full accent-[var(--primary)]" />
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="cPlayBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">播放</button>
+              <button id="cAlignBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--warning)]">对齐到事件时刻 t = t_E</button>
+            </div>
+          </div>
+
+          <!-- Event position x_E -->
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="cEventXSlider" class="font-medium" style="color:var(--warning)">闪光事件位置 x_E（站台尺）</label>
+              <span id="cEventXReadout" class="font-mono tabular-nums font-semibold text-[var(--foreground)]">+2.40 光秒</span>
+            </div>
+            <input id="cEventXSlider" type="range" min="-3.50" max="3.50" step="0.05" value="2.40" class="w-full accent-[var(--warning)]" />
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <button data-epreset="example" type="button" class="epreset-btn px-2.5 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--warning)]">例题 (x=2.4, t=1.2)</button>
+              <button data-epreset="simul" type="button" class="epreset-btn px-2.5 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--warning)]">站台同时异地 (x=3.0, t=0)</button>
+              <button data-epreset="origin" type="button" class="epreset-btn px-2.5 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--warning)]">站台原点 (x=0, t=2.0)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Plugged-in Formula Breakdown -->
+        <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-[var(--foreground)]">公式逐项代入（对照上方竖直光柱）</h3>
+            <span id="cGammaBadge" class="text-xs font-mono tabular-nums px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]">γ = 1.250</span>
+          </div>
+
+          <!-- x' Formula Box -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold" style="color:var(--error)">空间换算 x'（事件在火车米尺上的读数）</span>
+              <span id="cXpResult" class="font-mono tabular-nums font-semibold text-sm" style="color:var(--error)">+2.10 光秒</span>
+            </div>
+            <div id="cXpSteps" class="font-mono tabular-nums text-xs leading-relaxed text-[var(--foreground)] overflow-x-auto"></div>
+          </div>
+
+          <!-- t' Formula Box -->
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold" style="color:var(--error)">时间换算 t'（事件正上方那块火车表读数）</span>
+              <span id="cTpResult" class="font-mono tabular-nums font-semibold text-sm" style="color:var(--error)">-0.30 秒</span>
+            </div>
+            <div id="cTpSteps" class="font-mono tabular-nums text-xs leading-relaxed text-[var(--foreground)] overflow-x-auto"></div>
+          </div>
+
+          <!-- Term Meaning Legend -->
+          <div id="cTermLegend" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+          <p id="cInsight" class="text-xs leading-relaxed text-[var(--muted-foreground)]"></p>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: VELOCITY ==================== -->
+    <main id="panelVelocity" class="hidden space-y-4 min-w-0">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">速度辨析赛跑：火车速度 v vs 车内物体速度 u'</h2>
+            <span id="velModeBadge" class="text-xs px-2 py-0.5 rounded-full border font-medium whitespace-nowrap"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--error)"></i>v 火车相对站台</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--success)"></i>u' 物体相对火车</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--primary)"></i>u 站台看物体</span>
+            <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--warning)"></i>光速标尺 c</span>
+          </div>
+        </div>
+        <canvas id="velocityCanvas" class="w-full block rounded-lg border border-[var(--border)]" style="height: 290px;"></canvas>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-w-0">
+        <!-- Controls -->
+        <section class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 min-w-0">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">分别拖动两个完全不同的速度</h3>
+
+          <!-- v slider -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="vFrameSlider" class="font-semibold" style="color:var(--error)">1. 参考系速度 v（火车相对站台）</label>
+              <span id="vFrameReadout" class="font-mono tabular-nums font-semibold" style="color:var(--error)">+0.60 c</span>
+            </div>
+            <input id="vFrameSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.60" class="w-full accent-[var(--error)]" />
+            <div id="vGammaNote" class="text-xs font-mono tabular-nums px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]">
+              洛伦兹因子 γ = 1.250（只取决于 v，与 u' 无关！）
+            </div>
+          </div>
+
+          <!-- u' slider -->
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="vObjSlider" class="font-semibold" style="color:var(--success)">2. 车内物体速度 u'（物体相对火车）</label>
+              <span id="vObjReadout" class="font-mono tabular-nums font-semibold" style="color:var(--success)">+0.50 c</span>
+            </div>
+            <input id="vObjSlider" type="range" min="-1.00" max="1.00" step="0.01" value="0.50" class="w-full accent-[var(--success)]" />
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <button data-up="0" type="button" class="up-btn px-2 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--success)]">车内静止球 (0)</button>
+              <button data-up="0.50" type="button" class="up-btn px-2 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--success)]">扔出小球 (+0.5c)</button>
+              <button data-up="0.80" type="button" class="up-btn px-2 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--success)]">高速粒子 (+0.8c)</button>
+              <button data-up="1.00" type="button" class="up-btn px-2 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--warning)]">向前光束 (+1.0c)</button>
+              <button data-up="-1.00" type="button" class="up-btn px-2 py-1 rounded text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--warning)]">向后光束 (−1.0c)</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-[var(--border)]">
+            <button id="vRelaunchBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">重新发射</button>
+            <button id="vPauseBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)]">暂停</button>
+          </div>
+        </section>
+
+        <!-- Live Comparison Box -->
+        <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">站台看到的总速度 u：伽利略 vs 洛伦兹</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Galilean Box -->
+            <div id="vGalBox" class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-[var(--muted-foreground)]">伽利略简单相加</span>
+                <span id="vGalFlag" class="text-xs px-1.5 py-0.5 rounded font-medium"></span>
+              </div>
+              <div class="font-mono tabular-nums text-xs text-[var(--muted-foreground)]">u = u' + v</div>
+              <div id="vGalCalc" class="font-mono tabular-nums text-sm font-semibold text-[var(--foreground)]"></div>
+            </div>
+
+            <!-- Lorentz Box -->
+            <div id="vLorBox" class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-3 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold" style="color:var(--primary)">洛伦兹速度叠加</span>
+                <span id="vLorFlag" class="text-xs px-1.5 py-0.5 rounded font-medium"></span>
+              </div>
+              <div class="font-mono tabular-nums text-xs text-[var(--muted-foreground)]">u = (u' + v) / (1 + u'v / c²)</div>
+              <div id="vLorCalc" class="font-mono tabular-nums text-sm font-semibold" style="color:var(--primary)"></div>
+            </div>
+          </div>
+
+          <div id="vInsight" class="text-xs leading-relaxed text-[var(--muted-foreground)] space-y-1.5 pt-1"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 3: INERTIAL ==================== -->
+    <main id="panelInertial" class="hidden space-y-4 min-w-0">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">封闭车厢实验：你能不能在车里测出自己在动？</h2>
+          <span id="iVerdictBadge" class="text-xs px-2.5 py-1 rounded-full border font-semibold whitespace-nowrap"></span>
+        </div>
+        <canvas id="inertialCanvas" class="w-full block rounded-lg border border-[var(--border)]" style="height: 300px;"></canvas>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-w-0">
+        <!-- Controls -->
+        <section class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 min-w-0">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">切换车厢运动状态</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button data-ipreset="stop" type="button" class="ipreset-btn px-3 py-2 rounded-lg text-xs font-medium border text-left transition-colors">
+              <div class="font-semibold">静止停靠</div>
+              <div class="font-mono opacity-80">v = 0, a = 0</div>
+            </button>
+            <button data-ipreset="cruise" type="button" class="ipreset-btn px-3 py-2 rounded-lg text-xs font-medium border text-left transition-colors">
+              <div class="font-semibold">300 km/h 匀速直线</div>
+              <div class="font-mono opacity-80">v = 恒定, a = 0</div>
+            </button>
+            <button data-ipreset="accel" type="button" class="ipreset-btn px-3 py-2 rounded-lg text-xs font-medium border text-left transition-colors">
+              <div class="font-semibold">起步加速</div>
+              <div class="font-mono opacity-80">a = +3.5 m/s²</div>
+            </button>
+            <button data-ipreset="brake" type="button" class="ipreset-btn px-3 py-2 rounded-lg text-xs font-medium border text-left transition-colors">
+              <div class="font-semibold">紧急刹车</div>
+              <div class="font-mono opacity-80">a = −4.5 m/s²</div>
+            </button>
+          </div>
+
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="iAccelSlider" class="text-[var(--muted-foreground)]">微调车厢加速度 <span class="font-mono">a</span></label>
+              <span id="iAccelReadout" class="font-mono tabular-nums font-semibold text-[var(--foreground)]">0.0 m/s²</span>
+            </div>
+            <input id="iAccelSlider" type="range" min="-6.0" max="6.0" step="0.1" value="0.0" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
+            <button id="iCurtainBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">拉上窗帘</button>
+            <button id="iResetBallBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)]">重置小球到桌中央</button>
+            <button id="iNudgeBallBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--success)]">轻推小球一下</button>
+          </div>
+        </section>
+
+        <!-- Explanation -->
+        <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <h3 class="text-sm font-semibold text-[var(--foreground)]">动手试一试：惯性系的本质检验</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono tabular-nums">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="text-[var(--muted-foreground)] font-sans">车厢加速度 a</div>
+              <div id="iStatA" class="font-semibold text-[var(--foreground)] mt-0.5">0.0 m/s²</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="text-[var(--muted-foreground)] font-sans">摆锤平衡倾角 θ</div>
+              <div id="iStatTheta" class="font-semibold text-[var(--foreground)] mt-0.5">0.0°</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2 col-span-2 sm:col-span-1">
+              <div class="text-[var(--muted-foreground)] font-sans">虚拟惯性力方向</div>
+              <div id="iStatForce" class="font-semibold text-[var(--foreground)] mt-0.5">无</div>
+            </div>
+          </div>
+          <div id="iInsight" class="text-xs leading-relaxed text-[var(--muted-foreground)] space-y-2">
+            <p><strong>建议操作：</strong>先点击 <strong>「拉上窗帘」</strong>，再在 <strong>「静止停靠」</strong> 和 <strong>「300 km/h 匀速直线」</strong> 之间来回切换——你会发现摆锤和小球完全一动不动！只看车厢内部，你<strong>永远分辨不出</strong>自己是在静止还是在高速匀速行驶，因为两者都是完全等价的<strong>惯性参考系</strong>。</p>
+            <p>接着点击 <strong>「起步加速」</strong> 或 <strong>「紧急刹车」</strong>：就算拉紧窗帘看不到窗外，摆锤歪斜和小球无缘无故自己滚起来（虚线标出的“惯性力”）也会立刻暴露你在变速——这就是<strong>非惯性参考系</strong>。</p>
+            <p>还可以试着在 <span class="font-mono">a = 0</span> 时点 <strong>「轻推小球一下」</strong>，观察牛顿第一定律：没有外力也没有惯性力时，小球会保持匀速直线滚动。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. State
+      // ============================================================
+      const EVENT_PRESETS = {
+        example: { x: 2.40, t: 1.20 },
+        simul:   { x: 3.00, t: 0.00 },
+        origin:  { x: 0.00, t: 2.00 }
+      };
+
+      const state = {
+        activeTab: 'coords',    // 'coords' | 'velocity' | 'inertial'
+        mode: 'lorentz',        // 'lorentz' | 'galilean'
+
+        // Tab 1: Station & Train Clocks
+        cBeta: 0.60,
+        cTime: 1.20,
+        cEventX: 2.40,
+        cEventT: 1.20,
+        cPlaying: false,
+        cDragging: false,
+
+        // Tab 2: Velocity race
+        vFrame: 0.60,
+        vObjPrime: 0.50,
+        vRaceTime: 0.0,
+        vPaused: false,
+
+        // Tab 3: Inertial cabin
+        iAccel: 0.0,
+        iPreset: 'stop',
+        iCurtainClosed: false,
+        iCabinSpeed: 0.0,       // visual speed (m/s scaled)
+        iSceneryOffset: 0.0,
+        iBallX: 0.0,            // normalized in [-1, 1] across tabletop
+        iBallV: 0.0,
+        iPendAngle: 0.0,        // radians (negative = swings left when a > 0)
+        iPendOmega: 0.0,
+
+        rafId: null,
+        lastFrameMs: 0
+      };
+
+      // ============================================================
+      // 2. Pure Physics Math (Natural Units c = 1)
+      // ============================================================
+      function gammaOf(beta, mode) {
+        if (mode === 'galilean') return 1;
+        const b = Math.max(-0.9999, Math.min(0.9999, beta));
+        return 1 / Math.sqrt(1 - b * b);
+      }
+
+      function transformEvent(x, t, beta, mode) {
+        if (mode === 'galilean') {
+          return { xPrime: x - beta * t, tPrime: t, gamma: 1 };
+        }
+        const g = gammaOf(beta, 'lorentz');
+        return {
+          xPrime: g * (x - beta * t),
+          tPrime: g * (t - beta * x),
+          gamma: g
+        };
+      }
+
+      // Position in Station S of a train ruler mark x' at station time t
+      function trainMarkXInS(xPrime, t, beta, mode) {
+        const g = gammaOf(beta, mode);
+        return beta * t + xPrime / g;
+      }
+
+      // Clock reading t' of the train clock mounted at train mark x' at station time t
+      function trainClockReading(xPrime, t, beta, mode) {
+        if (mode === 'galilean') return t;
+        const g = gammaOf(beta, 'lorentz');
+        return t / g - beta * xPrime;
+      }
+
+      function addVelocity(uPrime, v, mode) {
+        if (mode === 'galilean') return uPrime + v;
+        return (uPrime + v) / (1 + uPrime * v);
+      }
+
+      function fmt(n, digits = 2) {
+        const val = Math.abs(n) < 1e-9 ? 0 : n;
+        return val.toFixed(digits);
+      }
+
+      function fmtSigned(n, digits = 2) {
+        const val = Math.abs(n) < 1e-9 ? 0 : n;
+        return (val > 0 ? '+' : '') + val.toFixed(digits);
+      }
+
+      // ============================================================
+      // 3. Theme Helpers (Host CSS Variables Only)
+      // ============================================================
+      function readCssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function withAlpha(colorStr, alpha) {
+        if (!colorStr) return `rgba(128,128,128,${alpha})`;
+        if (colorStr.startsWith('#')) {
+          let hex = colorStr.slice(1);
+          if (hex.length === 3) hex = hex.split('').map(ch => ch + ch).join('');
+          if (hex.length >= 6) {
+            return `rgba(${parseInt(hex.slice(0, 2), 16)},${parseInt(hex.slice(2, 4), 16)},${parseInt(hex.slice(4, 6), 16)},${alpha})`;
+          }
+        }
+        const m = colorStr.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+        if (m) return `rgba(${m[1]},${m[2]},${m[3]},${alpha})`;
+        return `color-mix(in srgb, ${colorStr} ${Math.round(alpha * 100)}%, transparent)`;
+      }
+
+      function getThemeColors() {
+        const isLight = document.documentElement.classList.contains('light');
+        return {
+          isLight,
+          bg: readCssVar('--content') || readCssVar('--background') || (isLight ? '#f8fafc' : '#0f172a'),
+          card: readCssVar('--card') || (isLight ? '#ffffff' : '#1e293b'),
+          fg: readCssVar('--foreground') || (isLight ? '#0f172a' : '#f1f5f9'),
+          muted: readCssVar('--muted-foreground') || (isLight ? '#475569' : '#94a3b8'),
+          border: readCssVar('--border') || (isLight ? '#cbd5e1' : '#334155'),
+          frameS: readCssVar('--primary') || readCssVar('--chart-1') || (isLight ? '#2563eb' : '#60a5fa'),
+          frameSp: readCssVar('--error') || readCssVar('--chart-4') || (isLight ? '#dc2626' : '#f87171'),
+          light: readCssVar('--warning') || (isLight ? '#d97706' : '#fbbf24'),
+          obj: readCssVar('--success') || (isLight ? '#059669' : '#34d399')
+        };
+      }
+
+      // ============================================================
+      // 4. DOM References
+      // ============================================================
+      const el = {
+        modeToggleWrap: document.getElementById('modeToggleWrap'),
+        modeLorentzBtn: document.getElementById('modeLorentzBtn'),
+        modeGalileanBtn: document.getElementById('modeGalileanBtn'),
+        tabs: Array.from(document.querySelectorAll('.module-tab')),
+        panelCoords: document.getElementById('panelCoords'),
+        panelVelocity: document.getElementById('panelVelocity'),
+        panelInertial: document.getElementById('panelInertial'),
+
+        // Tab 1
+        coordsModeBadge: document.getElementById('coordsModeBadge'),
+        coordsCanvas: document.getElementById('coordsCanvas'),
+        cBetaSlider: document.getElementById('cBetaSlider'),
+        cBetaReadout: document.getElementById('cBetaReadout'),
+        cBetaBtns: Array.from(document.querySelectorAll('.cbeta-btn')),
+        cTimeSlider: document.getElementById('cTimeSlider'),
+        cTimeReadout: document.getElementById('cTimeReadout'),
+        cPlayBtn: document.getElementById('cPlayBtn'),
+        cAlignBtn: document.getElementById('cAlignBtn'),
+        cEventXSlider: document.getElementById('cEventXSlider'),
+        cEventXReadout: document.getElementById('cEventXReadout'),
+        cEventBtns: Array.from(document.querySelectorAll('.epreset-btn')),
+        cGammaBadge: document.getElementById('cGammaBadge'),
+        cXpResult: document.getElementById('cXpResult'),
+        cXpSteps: document.getElementById('cXpSteps'),
+        cTpResult: document.getElementById('cTpResult'),
+        cTpSteps: document.getElementById('cTpSteps'),
+        cTermLegend: document.getElementById('cTermLegend'),
+        cInsight: document.getElementById('cInsight'),
+
+        // Tab 2
+        velModeBadge: document.getElementById('velModeBadge'),
+        velocityCanvas: document.getElementById('velocityCanvas'),
+        vFrameSlider: document.getElementById('vFrameSlider'),
+        vFrameReadout: document.getElementById('vFrameReadout'),
+        vGammaNote: document.getElementById('vGammaNote'),
+        vObjSlider: document.getElementById('vObjSlider'),
+        vObjReadout: document.getElementById('vObjReadout'),
+        vObjBtns: Array.from(document.querySelectorAll('.up-btn')),
+        vRelaunchBtn: document.getElementById('vRelaunchBtn'),
+        vPauseBtn: document.getElementById('vPauseBtn'),
+        vGalBox: document.getElementById('vGalBox'),
+        vGalFlag: document.getElementById('vGalFlag'),
+        vGalCalc: document.getElementById('vGalCalc'),
+        vLorBox: document.getElementById('vLorBox'),
+        vLorFlag: document.getElementById('vLorFlag'),
+        vLorCalc: document.getElementById('vLorCalc'),
+        vInsight: document.getElementById('vInsight'),
+
+        // Tab 3
+        iVerdictBadge: document.getElementById('iVerdictBadge'),
+        inertialCanvas: document.getElementById('inertialCanvas'),
+        iPresetBtns: Array.from(document.querySelectorAll('.ipreset-btn')),
+        iAccelSlider: document.getElementById('iAccelSlider'),
+        iAccelReadout: document.getElementById('iAccelReadout'),
+        iCurtainBtn: document.getElementById('iCurtainBtn'),
+        iResetBallBtn: document.getElementById('iResetBallBtn'),
+        iNudgeBallBtn: document.getElementById('iNudgeBallBtn'),
+        iStatA: document.getElementById('iStatA'),
+        iStatTheta: document.getElementById('iStatTheta'),
+        iStatForce: document.getElementById('iStatForce')
+      };
+
+      const cCtx = el.coordsCanvas.getContext('2d');
+      const vCtx = el.velocityCanvas.getContext('2d');
+      const iCtx = el.inertialCanvas.getContext('2d');
+
+      function syncCanvas(canvas, desktopH, mobileH) {
+        const isMobile = window.innerWidth < 640;
+        const cssH = isMobile ? mobileH : desktopH;
+        const cssW = Math.max(240, Math.round(canvas.getBoundingClientRect().width || canvas.parentElement.clientWidth || 640));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+          canvas.width = Math.round(cssW * dpr);
+          canvas.height = Math.round(cssH * dpr);
+          canvas.style.height = cssH + 'px';
+        }
+        return { cssW, cssH, dpr };
+      }
+
+      // Drawing primitives
+      function drawLine(ctx, x1, y1, x2, y2, color, lw = 1, dash = []) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.setLineDash(dash);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, lw = 2.2, headLen = 9, dash = []) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+        const ang = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lw;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(ang - Math.PI / 6), y2 - headLen * Math.sin(ang - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(ang + Math.PI / 6), y2 - headLen * Math.sin(ang + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawClockDial(ctx, cx, cy, radius, timeVal, strokeColor, bgColor, textColor, labelAbove = true, subLabel = '') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = bgColor;
+        ctx.fill();
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // 4 subtle dial ticks
+        for (let k = 0; k < 4; k++) {
+          const a = k * (Math.PI / 2);
+          drawLine(
+            ctx,
+            cx + Math.cos(a) * (radius - 3.5),
+            cy + Math.sin(a) * (radius - 3.5),
+            cx + Math.cos(a) * (radius - 0.8),
+            cy + Math.sin(a) * (radius - 0.8),
+            withAlpha(strokeColor, 0.55),
+            1.2
+          );
+        }
+
+        // Hand: 12 o'clock = 0s, 1 full revolution = 6s
+        const handAngle = -Math.PI / 2 + (timeVal / 6) * Math.PI * 2;
+        drawLine(
+          ctx,
+          cx, cy,
+          cx + Math.cos(handAngle) * (radius - 4),
+          cy + Math.sin(handAngle) * (radius - 4),
+          strokeColor, 2
+        );
+        ctx.beginPath();
+        ctx.arc(cx, cy, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = strokeColor;
+        ctx.fill();
+
+        // Numeric readout
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = labelAbove ? 'bottom' : 'top';
+        ctx.fillText(fmt(timeVal, 2), cx, labelAbove ? cy - radius - 3 : cy + radius + 3);
+
+        if (subLabel) {
+          ctx.fillStyle = strokeColor;
+          ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textBaseline = labelAbove ? 'top' : 'bottom';
+          ctx.fillText(subLabel, cx, labelAbove ? cy + radius + 3 : cy - radius - 3);
+        }
+        ctx.restore();
+      }
+
+      function drawBadge(ctx, text, cx, cy, bgColor, textColor, borderColor) {
+        ctx.save();
+        ctx.font = '600 12px ui-sans-serif, system-ui, -apple-system, sans-serif';
+        const padX = 8;
+        const w = ctx.measureText(text).width + padX * 2;
+        const h = 22;
+        const x0 = Math.max(6, Math.min(ctx.canvas._cssW - w - 6, cx - w / 2));
+        const y0 = Math.max(6, Math.min(ctx.canvas._cssH - h - 6, cy - h / 2));
+        ctx.fillStyle = bgColor;
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(x0, y0, w, h, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x0 + padX, y0 + h / 2 + 0.5);
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 5. Tab 1: Station S & Train S' Rulers/Clocks
+      // ============================================================
+      const coordsScale = { xMin: -4.5, xMax: 4.5, ox: 300, pxPerUnit: 60 };
+
+      function drawCoords() {
+        const { cssW, cssH, dpr } = syncCanvas(el.coordsCanvas, 310, 275);
+        el.coordsCanvas._cssW = cssW;
+        el.coordsCanvas._cssH = cssH;
+        const c = getThemeColors();
+
+        const padX = 28;
+        const pxPerUnit = (cssW - padX * 2) / 9.0;
+        const ox = cssW / 2;
+        coordsScale.ox = ox;
+        coordsScale.pxPerUnit = pxPerUnit;
+        const toPx = xS => ox + xS * pxPerUnit;
+
+        cCtx.save();
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cCtx.fillStyle = c.bg;
+        cCtx.fillRect(0, 0, cssW, cssH);
+
+        const b = state.cBeta;
+        const t = state.cTime;
+        const mode = state.mode;
+        const g = gammaOf(b, mode);
+
+        const trainTop = 52;
+        const trainH = 74;
+        const stationY = cssH - 82;
+        const compact = cssW < 520;
+        const clockR = compact ? 11 : 13;
+
+        // Track line
+        drawLine(cCtx, 12, stationY - 22, cssW - 12, stationY - 22, withAlpha(c.border, 0.9), 2);
+
+        // Station S ruler (fixed)
+        drawLine(cCtx, toPx(-4.3), stationY - 22, toPx(4.3), stationY - 22, c.frameS, 2.5);
+        const sStep = compact ? 2 : 1;
+        for (let x = -4; x <= 4; x++) {
+          const px = toPx(x);
+          drawLine(cCtx, px, stationY - 28, px, stationY - 16, c.frameS, x === 0 ? 2.6 : 1.5);
+          if (x % sStep === 0) {
+            drawClockDial(cCtx, px, stationY + 14, clockR, t, c.frameS, c.card, c.fg, false, `x=${x}`);
+          } else {
+            cCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            cCtx.fillStyle = withAlpha(c.frameS, 0.75);
+            cCtx.textAlign = 'center';
+            cCtx.textBaseline = 'top';
+            cCtx.fillText(String(x), px, stationY - 14);
+          }
+        }
+        cCtx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+        cCtx.fillStyle = c.frameS;
+        cCtx.textAlign = 'left';
+        cCtx.textBaseline = 'bottom';
+        cCtx.fillText("站台参考系 S（所有时钟严格同步，全部显示 t = " + fmt(t) + " s）", 12, cssH - 6);
+
+        // Train S' car body (rest extent x' ∈ [-3.3, +3.3])
+        const xL = toPx(trainMarkXInS(-3.3, t, b, mode));
+        const xR = toPx(trainMarkXInS(3.3, t, b, mode));
+        cCtx.save();
+        cCtx.fillStyle = withAlpha(c.frameSp, 0.13);
+        cCtx.strokeStyle = c.frameSp;
+        cCtx.lineWidth = 2.2;
+        cCtx.beginPath();
+        cCtx.roundRect(xL, trainTop, Math.max(12, xR - xL), trainH, 10);
+        cCtx.fill();
+        cCtx.stroke();
+        cCtx.restore();
+
+        // Train wheels
+        const wheelY = trainTop + trainH + 5;
+        for (const frac of [0.16, 0.84]) {
+          const wx = xL + (xR - xL) * frac;
+          cCtx.beginPath();
+          cCtx.arc(wx, wheelY, 5, 0, Math.PI * 2);
+          cCtx.fillStyle = c.card;
+          cCtx.fill();
+          cCtx.strokeStyle = c.frameSp;
+          cCtx.lineWidth = 2;
+          cCtx.stroke();
+        }
+
+        // Train velocity arrow v on top edge
+        const tMid = (xL + xR) / 2;
+        const vArrowHalf = Math.max(22, Math.abs(b) * 70);
+        if (Math.abs(b) >= 0.02) {
+          const dir = b > 0 ? 1 : -1;
+          drawArrow(cCtx, tMid - dir * (vArrowHalf * 0.4), trainTop - 32, tMid + dir * vArrowHalf, trainTop - 32, c.frameSp, 2.5, 9);
+        }
+        drawBadge(
+          cCtx,
+          `火车 S'  ·  v = ${fmtSigned(b)} c（${mode === 'lorentz' ? '后钟快、前钟慢' : '所有表同步'}）`,
+          tMid, 20, c.card, c.frameSp, withAlpha(c.frameSp, 0.5)
+        );
+
+        // Train ruler ticks & mounted clocks (x' = -3..+3)
+        const spStep = compact ? 2 : 1;
+        for (let xp = -3; xp <= 3; xp++) {
+          const xsPos = trainMarkXInS(xp, t, b, mode);
+          const px = toPx(xsPos);
+          const tRead = trainClockReading(xp, t, b, mode);
+          drawLine(cCtx, px, trainTop + trainH - 8, px, trainTop + trainH, c.frameSp, xp === 0 ? 2.6 : 1.5);
+          if (xp % spStep === 0 && px > 12 && px < cssW - 12) {
+            drawClockDial(cCtx, px, trainTop + 34, clockR, tRead, c.frameSp, c.card, c.fg, true, `${xp}'`);
+          }
+        }
+
+        // Event E vertical alignment beam & local reading highlight
+        const ePx = toPx(state.cEventX);
+        const evTrans = transformEvent(state.cEventX, state.cEventT, b, mode);
+        const aligned = Math.abs(t - state.cEventT) < 0.06;
+
+        // Subtle marker on track showing x_E even if t != t_E
+        drawLine(cCtx, ePx, trainTop - 4, ePx, stationY - 22, withAlpha(c.light, aligned ? 0.95 : 0.35), aligned ? 2.6 : 1.4, aligned ? [] : [5, 4]);
+
+        if (aligned) {
+          // Glowing flash burst centered between train floor and track
+          const burstY = (trainTop + trainH + stationY - 22) / 2;
+          cCtx.save();
+          cCtx.beginPath();
+          cCtx.arc(ePx, burstY, 16, 0, Math.PI * 2);
+          cCtx.fillStyle = withAlpha(c.light, 0.28);
+          cCtx.fill();
+          cCtx.beginPath();
+          cCtx.arc(ePx, burstY, 7, 0, Math.PI * 2);
+          cCtx.fillStyle = c.light;
+          cCtx.fill();
+          cCtx.strokeStyle = c.card;
+          cCtx.lineWidth = 2;
+          cCtx.stroke();
+          cCtx.restore();
+
+          // Exact coincident clock indicator on train & station
+          drawBadge(
+            cCtx,
+            `S 测得: x=${fmt(state.cEventX)}, t=${fmt(state.cEventT)}`,
+            ePx, stationY - 40, c.card, c.frameS, withAlpha(c.frameS, 0.7)
+          );
+          drawBadge(
+            cCtx,
+            `S' 测得: x'=${fmt(evTrans.xPrime)}, t'=${fmt(evTrans.tPrime)}`,
+            ePx, trainTop + trainH + 22, c.card, c.frameSp, withAlpha(c.frameSp, 0.7)
+          );
+        } else {
+          drawBadge(
+            cCtx,
+            `事件 E 在 t=${fmt(state.cEventT)}s 闪烁`,
+            ePx, (trainTop + trainH + stationY - 22) / 2, c.card, c.light, withAlpha(c.light, 0.5)
+          );
+        }
+
+        cCtx.restore();
+      }
+
+      function updateCoordsUI() {
+        const b = state.cBeta, t = state.cEventT, x = state.cEventX, mode = state.mode;
+        const isLorentz = mode === 'lorentz';
+        const res = transformEvent(x, t, b, mode);
+        const shiftX = x - b * t;
+        const offsetT = -b * x;
+
+        el.coordsModeBadge.textContent = isLorentz ? '洛伦兹：前钟慢、后钟快' : '伽利略：全车时钟同步';
+        el.coordsModeBadge.style.color = isLorentz ? 'var(--success)' : 'var(--warning)';
+        el.coordsModeBadge.style.borderColor = isLorentz ? 'var(--success)' : 'var(--warning)';
+
+        el.cBetaReadout.textContent = `${fmtSigned(b)} c`;
+        el.cTimeReadout.textContent = `${fmtSigned(state.cTime)} s`;
+        el.cEventXReadout.textContent = `${fmtSigned(x)} 光秒`;
+        el.cPlayBtn.textContent = state.cPlaying ? '暂停' : '播放';
+        el.cGammaBadge.textContent = isLorentz ? `γ = ${fmt(res.gamma, 3)}` : 'γ = 1.000（牛顿）';
+
+        el.cXpResult.textContent = `${fmtSigned(res.xPrime)} 光秒`;
+        el.cTpResult.textContent = `${fmtSigned(res.tPrime)} 秒`;
+
+        if (isLorentz) {
+          el.cXpSteps.innerHTML =
+            `x' = <span style="color:var(--success)">γ</span> × (<span style="color:var(--primary)">x − v·t</span>)` +
+            ` = <span style="color:var(--success)">${fmt(res.gamma, 3)}</span> × (${fmt(x)} − (${fmtSigned(b)}) × ${fmt(t)})` +
+            ` = ${fmt(res.gamma, 3)} × (${fmtSigned(shiftX)}) = <strong style="color:var(--error)">${fmtSigned(res.xPrime)}</strong>`;
+
+          el.cTpSteps.innerHTML =
+            `t' = <span style="color:var(--success)">γ</span> × (t <span style="color:var(--warning)">− v·x/c²</span>)` +
+            ` = <span style="color:var(--success)">${fmt(res.gamma, 3)}</span> × (${fmt(t)} − (${fmtSigned(b)}) × ${fmt(x)})` +
+            ` = ${fmt(res.gamma, 3)} × (${fmtSigned(t + offsetT)}) = <strong style="color:var(--error)">${fmtSigned(res.tPrime)}</strong>`;
+
+          el.cTermLegend.innerHTML = `
+            <div class="rounded border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="font-semibold" style="color:var(--primary)">x − vt = ${fmtSigned(shiftX)}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">火车平移带来的位置差（经典部分）</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="font-semibold" style="color:var(--warning)">−vx/c² = ${fmtSigned(offsetT)}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5"><strong>车上前后时钟错开项</strong>（在画布红表上直接可见！）</div>
+            </div>
+            <div class="rounded border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="font-semibold" style="color:var(--success)">γ = ${fmt(res.gamma, 3)}</div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">时空伸缩因子，随 |v| 增大而变大</div>
+            </div>
+          `;
+          el.cInsight.innerHTML =
+            `看看画布上火车车壁挂着的一排红色表盘：在 <strong>站台 S 眼里（同一时刻 t = ${fmt(state.cTime)} s）</strong>，火车表从左到右读数并不一致！` +
+            (Math.abs(b) < 0.02
+              ? `现在火车静止，所有红蓝表盘完全对齐。试试把 <strong>v</strong> 拖到 <strong>+0.60c</strong>。`
+              : b > 0
+                ? `往右开的车厢里，<strong>车头（右边）的表走得慢、车尾（左边）的表走得快</strong>，这正是公式里 <span class="font-mono">−vx/c²</span> 干的事。`
+                : `往左开的车厢里，<strong>车头（左边）的表走得慢、车尾（右边）的表走得快</strong>，这正是公式里 <span class="font-mono">−vx/c²</span> 干的事。`);
+        } else {
+          el.cXpSteps.innerHTML =
+            `x' = x − v·t = ${fmt(x)} − (${fmtSigned(b)}) × ${fmt(t)} = <strong style="color:var(--error)">${fmtSigned(res.xPrime)}</strong>`;
+          el.cTpSteps.innerHTML =
+            `t' = t = <strong style="color:var(--error)">${fmtSigned(res.tPrime)}</strong>（牛顿认为没有时钟错开，也没有 γ 伸缩）`;
+          el.cTermLegend.innerHTML = `
+            <div class="rounded border border-[var(--border)] bg-[var(--content)] p-2 sm:col-span-3 text-[var(--muted-foreground)]">
+              伽利略模式下，全宇宙共享同一块表：火车上所有红色表盘读数完全相等，且始终等于站台蓝色表盘读数。
+            </div>`;
+          el.cInsight.innerHTML = `切换回 <strong>「洛伦兹变换」</strong> 对比一下：红表立刻出现“前慢后快”的错位，且位置 <span class="font-mono">x'</span> 也会多乘一个 <span class="font-mono">γ = ${fmt(gammaOf(b, 'lorentz'), 3)}</span>。`;
+        }
+      }
+
+      // ============================================================
+      // 6. Tab 2: Velocity Race (v vs u' vs u)
+      // ============================================================
+      function drawVelocity() {
+        const { cssW, cssH, dpr } = syncCanvas(el.velocityCanvas, 290, 260);
+        el.velocityCanvas._cssW = cssW;
+        el.velocityCanvas._cssH = cssH;
+        const c = getThemeColors();
+
+        vCtx.save();
+        vCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        vCtx.fillStyle = c.bg;
+        vCtx.fillRect(0, 0, cssW, cssH);
+
+        const v = state.vFrame;
+        const uPrime = state.vObjPrime;
+        const mode = state.mode;
+        const uLor = addVelocity(uPrime, v, 'lorentz');
+        const uGal = addVelocity(uPrime, v, 'galilean');
+        const uActive = mode === 'lorentz' ? uLor : uGal;
+        const dirRef = uActive >= 0 ? 1 : -1;
+
+        const padX = 28;
+        const xSpan = 10.0; // [-5, +5] 光秒
+        const pxPerLs = (cssW - padX * 2) / xSpan;
+        const ox = cssW / 2;
+        const toPx = x => ox + x * pxPerLs;
+
+        const tRace = state.vRaceTime;
+        const photonLaneY = 58;
+        const trainTop = 104;
+        const trainH = 74;
+        const trackY = trainTop + trainH + 10;
+
+        // Ground distance ruler (S)
+        drawLine(vCtx, 14, trackY, cssW - 14, trackY, c.border, 2);
+        vCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        vCtx.fillStyle = c.muted;
+        vCtx.textAlign = 'center';
+        vCtx.textBaseline = 'top';
+        for (let k = -4; k <= 4; k += 2) {
+          const px = toPx(k);
+          drawLine(vCtx, px, trackY - 4, px, trackY + 5, c.muted, 1.5);
+          vCtx.fillText(`${k} 光秒`, px, trackY + 8);
+        }
+
+        // Start line x = 0
+        drawLine(vCtx, toPx(0), photonLaneY - 16, toPx(0), trackY, withAlpha(c.border, 0.7), 1.2, [4, 4]);
+
+        // Benchmark Photon Lane (c = 1.00 c in same direction as uActive)
+        drawLine(vCtx, 14, photonLaneY, cssW - 14, photonLaneY, withAlpha(c.light, 0.28), 1.5, [6, 4]);
+        const phX = dirRef * tRace;
+        const phPx = toPx(phX);
+        if (phPx >= 10 && phPx <= cssW - 10) {
+          drawLine(vCtx, toPx(0), photonLaneY, phPx, photonLaneY, c.light, 2.5);
+          vCtx.beginPath();
+          vCtx.arc(phPx, photonLaneY, 7, 0, Math.PI * 2);
+          vCtx.fillStyle = c.light;
+          vCtx.fill();
+          vCtx.strokeStyle = c.card;
+          vCtx.lineWidth = 2;
+          vCtx.stroke();
+          drawBadge(vCtx, `真空光速标尺 ${dirRef > 0 ? '+1.00' : '−1.00'} c`, phPx, photonLaneY - 22, c.card, c.light, withAlpha(c.light, 0.55));
+        }
+
+        // Train moving at v (rest length 3.2 光秒 centered at v * tRace)
+        const g = gammaOf(v, mode);
+        const halfTrain = 1.6 / g;
+        const trainCenter = v * tRace;
+        const xL = toPx(trainCenter - halfTrain);
+        const xR = toPx(trainCenter + halfTrain);
+
+        vCtx.save();
+        vCtx.fillStyle = withAlpha(c.frameSp, 0.13);
+        vCtx.strokeStyle = c.frameSp;
+        vCtx.lineWidth = 2.2;
+        vCtx.beginPath();
+        vCtx.roundRect(xL, trainTop, Math.max(20, xR - xL), trainH, 8);
+        vCtx.fill();
+        vCtx.stroke();
+        vCtx.restore();
+
+        // Red arrow for train velocity v
+        const trainMidPx = (xL + xR) / 2;
+        const vVecLen = v * pxPerLs * 1.1;
+        if (Math.abs(v) >= 0.02) {
+          drawArrow(vCtx, trainMidPx, trainTop + 14, trainMidPx + vVecLen, trainTop + 14, c.frameSp, 2.5, 8);
+        }
+        drawBadge(vCtx, `火车 v = ${fmtSigned(v)}c`, trainMidPx, trainTop - 16, c.card, c.frameSp, withAlpha(c.frameSp, 0.5));
+
+        // Ghost circle showing Galilean u' + v when in Lorentz mode
+        const objY = trainTop + trainH * 0.60;
+        const objActivePx = toPx(uActive * tRace);
+        if (mode === 'lorentz' && Math.abs(uGal - uLor) > 0.02) {
+          const ghostPx = toPx(uGal * tRace);
+          if (ghostPx >= 10 && ghostPx <= cssW - 10) {
+            vCtx.save();
+            vCtx.beginPath();
+            vCtx.arc(ghostPx, objY, 8, 0, Math.PI * 2);
+            vCtx.setLineDash([3, 3]);
+            vCtx.strokeStyle = withAlpha(c.muted, 0.85);
+            vCtx.lineWidth = 2;
+            vCtx.stroke();
+            vCtx.restore();
+            vCtx.font = '12px ui-sans-serif, system-ui, sans-serif';
+            vCtx.fillStyle = c.muted;
+            vCtx.textAlign = 'center';
+            vCtx.textBaseline = 'bottom';
+            vCtx.fillText(`牛顿 ${fmtSigned(uGal)}c`, ghostPx, objY - 12);
+          }
+        }
+
+        // Actual object (ball or photon beam if |u'| === 1)
+        const isPhoton = Math.abs(Math.abs(uPrime) - 1) < 0.005;
+        const objColor = isPhoton ? c.light : c.obj;
+        if (objActivePx >= 8 && objActivePx <= cssW - 8) {
+          vCtx.beginPath();
+          vCtx.arc(objActivePx, objY, isPhoton ? 8 : 9, 0, Math.PI * 2);
+          vCtx.fillStyle = objColor;
+          vCtx.fill();
+          vCtx.strokeStyle = c.card;
+          vCtx.lineWidth = 2;
+          vCtx.stroke();
+
+          // Green arrow for u' (relative to train)
+          if (Math.abs(uPrime) >= 0.02) {
+            drawArrow(vCtx, objActivePx, objY - 16, objActivePx + uPrime * pxPerLs * 0.9, objY - 16, objColor, 2.2, 8);
+          }
+        }
+
+        // Blue arrow below track for total speed u seen by station
+        const uBarY = trackY + 38;
+        if (Math.abs(uActive) >= 0.02) {
+          const endPx = Math.max(20, Math.min(cssW - 20, toPx(uActive * tRace)));
+          drawArrow(vCtx, toPx(0), uBarY, endPx, uBarY, c.frameS, 3, 9);
+        }
+        drawBadge(
+          vCtx,
+          `站台测得总速度 u = ${fmtSigned(uActive)} c   |   时间 t = ${fmt(tRace, 2)} s`,
+          ox, cssH - 18, c.card, c.frameS, withAlpha(c.frameS, 0.55)
+        );
+
+        vCtx.restore();
+      }
+
+      function updateVelocityUI() {
+        const v = state.vFrame, up = state.vObjPrime;
+        const uGal = addVelocity(up, v, 'galilean');
+        const uLor = addVelocity(up, v, 'lorentz');
+        const g = gammaOf(v, 'lorentz');
+        const isLorentz = state.mode === 'lorentz';
+
+        el.velModeBadge.textContent = isLorentz ? '当前动画：洛伦兹叠加（≤ c）' : '当前动画：伽利略相加';
+        el.velModeBadge.style.color = isLorentz ? 'var(--primary)' : 'var(--warning)';
+        el.velModeBadge.style.borderColor = isLorentz ? 'var(--primary)' : 'var(--warning)';
+
+        el.vFrameReadout.textContent = `${fmtSigned(v)} c`;
+        el.vObjReadout.textContent = `${fmtSigned(up)} c`;
+        el.vGammaNote.textContent = `洛伦兹因子 γ = ${fmt(g, 3)}（只取决于 v，与 u' 无关！）`;
+        el.vPauseBtn.textContent = state.vPaused ? '继续' : '暂停';
+
+        const galSuper = Math.abs(uGal) > 1.001;
+        el.vGalCalc.textContent = `(${fmtSigned(up)}) + (${fmtSigned(v)}) = ${fmtSigned(uGal)} c`;
+        el.vGalFlag.textContent = galSuper ? '超光速！' : '未超光速';
+        el.vGalFlag.style.color = galSuper ? 'var(--error)' : 'var(--muted-foreground)';
+        el.vGalBox.style.borderColor = galSuper ? 'var(--error)' : 'var(--border)';
+
+        const isLight = Math.abs(Math.abs(up) - 1) < 0.005;
+        el.vLorCalc.textContent = `(${fmtSigned(up + v)}) / (${fmt(1 + up * v, 3)}) = ${fmtSigned(uLor)} c`;
+        el.vLorFlag.textContent = isLight ? '光速恒为 c' : '永远 ≤ c';
+        el.vLorFlag.style.color = isLight ? 'var(--warning)' : 'var(--success)';
+        el.vLorBox.style.borderColor = isLorentz ? 'var(--primary)' : 'var(--border)';
+
+        if (isLight) {
+          el.vInsight.innerHTML =
+            `<p><strong>最震撼的一幕：</strong>你在车上打出一束光（<strong>u' = ${fmtSigned(up)}c</strong>），无论你把火车速度 <strong>v</strong> 拖到多大，洛伦兹公式算出的站台光速 <strong>u 永远锁死在 ${fmtSigned(uLor)}c</strong>（与顶部黄色标尺光子完全并排）！而牛顿公式却错算成了 <span class="font-mono">${fmtSigned(uGal)}c</span>。</p>` +
+            `<p>再留意上方 <strong>γ = ${fmt(g, 3)}</strong>：拖动 <strong>u'</strong> 时 γ 一点没变——公式里的 <strong>v</strong> 永远只指“火车相对站台的速度”。</p>`;
+        } else if (galSuper) {
+          el.vInsight.innerHTML =
+            `<p>现在 <strong>牛顿简单相加</strong> 算出了 <strong>u = ${fmtSigned(uGal)}c（已经超过光速标尺！）</strong>；但看实心小球与虚线空心圆的差距——洛伦兹叠加自动把它拉回 <strong>${fmtSigned(uLor)}c</strong>，始终落后于光速标尺。</p>` +
+            `<p>记住：<strong>v = ${fmtSigned(v)}c</strong> 用来计算参考系换算系数 <span class="font-mono">γ = ${fmt(g, 3)}</span>；<strong>u' = ${fmtSigned(up)}c</strong> 只是车厢里那个被观察物体自己的速度。</p>`;
+        } else {
+          el.vInsight.innerHTML =
+            `<p>试着把 <strong>u'</strong> 拖到 <strong>+0.80c（高速粒子）</strong> 或 <strong>+1.00c（向前光束）</strong>，观察“火车速度 <strong>v</strong>”和“物体速度 <strong>u'</strong>”如何叠加，以及 <strong>γ = ${fmt(g, 3)}</strong> 为什么只跟 <strong>v</strong> 有关。</p>`;
+        }
+      }
+
+      // ============================================================
+      // 7. Tab 3: Inertial Reference Frame Cabin Test
+      // ============================================================
+      function drawInertial() {
+        const { cssW, cssH, dpr } = syncCanvas(el.inertialCanvas, 300, 270);
+        el.inertialCanvas._cssW = cssW;
+        el.inertialCanvas._cssH = cssH;
+        const c = getThemeColors();
+
+        iCtx.save();
+        iCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        iCtx.fillStyle = c.bg;
+        iCtx.fillRect(0, 0, cssW, cssH);
+
+        const pad = 20;
+        const cabX = pad, cabY = 26, cabW = cssW - pad * 2, cabH = cssH - 46;
+
+        // Cabin outer frame
+        iCtx.fillStyle = c.card;
+        iCtx.strokeStyle = c.border;
+        iCtx.lineWidth = 2.5;
+        iCtx.beginPath();
+        iCtx.roundRect(cabX, cabY, cabW, cabH, 12);
+        iCtx.fill();
+        iCtx.stroke();
+
+        // Large Window
+        const winW = Math.min(cabW * 0.72, 460);
+        const winH = 92;
+        const winX = cabX + (cabW - winW) / 2;
+        const winY = cabY + 26;
+
+        iCtx.save();
+        iCtx.beginPath();
+        iCtx.roundRect(winX, winY, winW, winH, 8);
+        iCtx.clip();
+
+        if (state.iCurtainClosed) {
+          // Drawn blinds
+          iCtx.fillStyle = withAlpha(c.muted, 0.25);
+          iCtx.fillRect(winX, winY, winW, winH);
+          for (let sx = winX + 16; sx < winX + winW; sx += 18) {
+            drawLine(iCtx, sx, winY, sx, winY + winH, withAlpha(c.border, 0.65), 1.5);
+          }
+          iCtx.font = '600 13px ui-sans-serif, system-ui, sans-serif';
+          iCtx.fillStyle = c.fg;
+          iCtx.textAlign = 'center';
+          iCtx.textBaseline = 'middle';
+          iCtx.fillText('窗帘已拉上 · 看不到窗外风景', winX + winW / 2, winY + winH / 2);
+        } else {
+          // Sky & horizon & moving poles/trees
+          iCtx.fillStyle = withAlpha(c.frameS, 0.14);
+          iCtx.fillRect(winX, winY, winW, winH);
+          const horizonY = winY + winH * 0.72;
+          iCtx.fillStyle = withAlpha(c.obj, 0.22);
+          iCtx.fillRect(winX, horizonY, winW, winH - (horizonY - winY));
+
+          // Scrolling trees/poles opposite to cabin velocity
+          const spacing = 80;
+          const off = ((state.iSceneryOffset % spacing) + spacing) % spacing;
+          for (let px = winX - off; px < winX + winW + spacing; px += spacing) {
+            // Utility pole
+            drawLine(iCtx, px, horizonY, px, horizonY - 42, withAlpha(c.muted, 0.7), 2.5);
+            drawLine(iCtx, px - 6, horizonY - 38, px + 6, horizonY - 38, withAlpha(c.muted, 0.7), 2);
+            // Simple tree
+            const tx = px + 38;
+            drawLine(iCtx, tx, horizonY, tx, horizonY - 14, withAlpha(c.muted, 0.6), 3);
+            iCtx.beginPath();
+            iCtx.arc(tx, horizonY - 22, 11, 0, Math.PI * 2);
+            iCtx.fillStyle = withAlpha(c.obj, 0.45);
+            iCtx.fill();
+          }
+
+          iCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          iCtx.fillStyle = c.fg;
+          iCtx.textAlign = 'right';
+          iCtx.textBaseline = 'top';
+          const kmh = Math.round(Math.abs(state.iCabinSpeed) * 3.6);
+          iCtx.fillText(`窗外参考：≈ ${kmh} km/h`, winX + winW - 8, winY + 6);
+        }
+        iCtx.restore();
+
+        // Window border
+        iCtx.strokeStyle = c.border;
+        iCtx.lineWidth = 2;
+        iCtx.beginPath();
+        iCtx.roundRect(winX, winY, winW, winH, 8);
+        iCtx.stroke();
+
+        // Ceiling-mounted Pendulum
+        const pivotX = cabX + cabW / 2;
+        const pivotY = cabY + 4;
+        const pendLen = 96;
+        const bobX = pivotX + Math.sin(state.iPendAngle) * pendLen;
+        const bobY = pivotY + Math.cos(state.iPendAngle) * pendLen;
+        // Vertical dashed reference line
+        drawLine(iCtx, pivotX, pivotY, pivotX, pivotY + pendLen + 10, withAlpha(c.muted, 0.45), 1.2, [4, 4]);
+        drawLine(iCtx, pivotX, pivotY, bobX, bobY, c.fg, 2);
+        iCtx.beginPath();
+        iCtx.arc(pivotX, pivotY, 4, 0, Math.PI * 2);
+        iCtx.fillStyle = c.fg;
+        iCtx.fill();
+        iCtx.beginPath();
+        iCtx.arc(bobX, bobY, 10, 0, Math.PI * 2);
+        iCtx.fillStyle = Math.abs(state.iAccel) < 0.05 ? c.obj : c.frameSp;
+        iCtx.fill();
+        iCtx.strokeStyle = c.card;
+        iCtx.lineWidth = 2;
+        iCtx.stroke();
+
+        // Tabletop
+        const tableMargin = Math.max(40, cabW * 0.14);
+        const tableL = cabX + tableMargin;
+        const tableR = cabX + cabW - tableMargin;
+        const tableW = tableR - tableL;
+        const tableY = cabY + cabH - 54;
+        drawLine(iCtx, tableL, tableY, tableR, tableY, c.fg, 4);
+        drawLine(iCtx, tableL + 16, tableY, tableL + 16, cabY + cabH - 4, c.border, 4);
+        drawLine(iCtx, tableR - 16, tableY, tableR - 16, cabY + cabH - 4, c.border, 4);
+
+        // Rolling ball on tabletop
+        const ballR = 12;
+        const halfSpan = tableW / 2 - ballR - 4;
+        const ballPx = (tableL + tableR) / 2 + state.iBallX * halfSpan;
+        const ballPy = tableY - ballR - 2;
+
+        // Inertial force dashed arrow when accelerating
+        if (Math.abs(state.iAccel) >= 0.05) {
+          const dir = state.iAccel > 0 ? -1 : 1; // F_inertial = -m * a
+          const len = Math.min(82, 24 + Math.abs(state.iAccel) * 9);
+          drawArrow(iCtx, ballPx, ballPy, ballPx + dir * len, ballPy, c.frameSp, 2.8, 9, [5, 3]);
+          drawBadge(iCtx, `惯性力 F = −m·a`, ballPx + dir * len * 0.55, ballPy - 24, c.card, c.frameSp, withAlpha(c.frameSp, 0.6));
+        }
+
+        iCtx.beginPath();
+        iCtx.arc(ballPx, ballPy, ballR, 0, Math.PI * 2);
+        iCtx.fillStyle = c.frameS;
+        iCtx.fill();
+        iCtx.strokeStyle = c.card;
+        iCtx.lineWidth = 2;
+        iCtx.stroke();
+
+        // Bottom caption
+        iCtx.font = '12px ui-sans-serif, system-ui, sans-serif';
+        iCtx.fillStyle = c.muted;
+        iCtx.textAlign = 'center';
+        iCtx.textBaseline = 'bottom';
+        iCtx.fillText(
+          Math.abs(state.iAccel) < 0.05
+            ? '光滑桌面 · 无水平外力（小球保持静止或匀速直线运动）'
+            : `车厢正在${state.iAccel > 0 ? '向右加速' : '向左加速 / 向右刹车'} · 摆锤歪斜、小球自发加速滚动！`,
+          cabX + cabW / 2, cabY + cabH - 8
+        );
+
+        iCtx.restore();
+      }
+
+      function updateInertialUI() {
+        const a = state.iAccel;
+        const isInertial = Math.abs(a) < 0.05;
+        el.iVerdictBadge.textContent = isInertial
+          ? '惯性参考系（a = 0）· 遵守惯性定律'
+          : '非惯性参考系（a ≠ 0）· 出现虚拟惯性力！';
+        el.iVerdictBadge.style.color = isInertial ? 'var(--success)' : 'var(--error)';
+        el.iVerdictBadge.style.borderColor = isInertial ? 'var(--success)' : 'var(--error)';
+        el.iVerdictBadge.style.backgroundColor = 'var(--content)';
+
+        el.iAccelSlider.value = a.toFixed(1);
+        el.iAccelReadout.textContent = `${fmtSigned(a, 1)} m/s²`;
+        el.iCurtainBtn.textContent = state.iCurtainClosed ? '打开窗户' : '拉上窗帘';
+        el.iStatA.textContent = `${fmtSigned(a, 1)} m/s²`;
+        const thetaDeg = (-Math.atan(a / 9.8) * 180) / Math.PI;
+        el.iStatTheta.textContent = `${fmtSigned(thetaDeg, 1)}°`;
+        el.iStatForce.textContent = isInertial ? '无' : (a > 0 ? '向左 (←)' : '向右 (→)');
+
+        for (const btn of el.iPresetBtns) {
+          const active = btn.dataset.ipreset === state.iPreset;
+          btn.style.backgroundColor = active ? 'var(--primary)' : 'var(--content)';
+          btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+          btn.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+        }
+      }
+
+      // ============================================================
+      // 8. Global UI Sync & Render Loop
+      // ============================================================
+      function updateHeaderAndTabs() {
+        const isLor = state.mode === 'lorentz';
+        el.modeToggleWrap.classList.toggle('hidden', state.activeTab === 'inertial');
+
+        el.modeLorentzBtn.style.backgroundColor = isLor ? 'var(--primary)' : 'transparent';
+        el.modeLorentzBtn.style.color = isLor ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        el.modeGalileanBtn.style.backgroundColor = !isLor ? 'var(--primary)' : 'transparent';
+        el.modeGalileanBtn.style.color = !isLor ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+
+        for (const tab of el.tabs) {
+          const active = tab.dataset.tab === state.activeTab;
+          tab.style.backgroundColor = active ? 'var(--primary)' : 'var(--card)';
+          tab.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+          tab.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+        }
+
+        el.panelCoords.classList.toggle('hidden', state.activeTab !== 'coords');
+        el.panelVelocity.classList.toggle('hidden', state.activeTab !== 'velocity');
+        el.panelInertial.classList.toggle('hidden', state.activeTab !== 'inertial');
+      }
+
+      function renderAll() {
+        updateHeaderAndTabs();
+        if (state.activeTab === 'coords') {
+          drawCoords();
+          updateCoordsUI();
+        } else if (state.activeTab === 'velocity') {
+          drawVelocity();
+          updateVelocityUI();
+        } else {
+          drawInertial();
+          updateInertialUI();
+        }
+      }
+
+      function needsAnimation() {
+        if (state.activeTab === 'coords') return state.cPlaying;
+        if (state.activeTab === 'velocity') return !state.vPaused;
+        return true; // Tab 3 runs smooth pendulum/ball/scenery physics while active
+      }
+
+      function ensureLoop() {
+        if (state.rafId !== null || !needsAnimation()) return;
+        state.lastFrameMs = performance.now();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      }
+
+      function tick(now) {
+        state.rafId = null;
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameMs) / 1000));
+        state.lastFrameMs = now;
+
+        if (state.activeTab === 'coords' && state.cPlaying) {
+          state.cTime += dt * 0.7;
+          if (state.cTime > 3.5) state.cTime = -1.5;
+          el.cTimeSlider.value = state.cTime.toFixed(2);
+          drawCoords();
+          updateCoordsUI();
+        } else if (state.activeTab === 'velocity' && !state.vPaused) {
+          state.vRaceTime += dt * 0.85;
+          if (state.vRaceTime > 4.6) state.vRaceTime = 0;
+          drawVelocity();
+          updateVelocityUI();
+        } else if (state.activeTab === 'inertial') {
+          // Scenery speed integration (capped cleanly for visuals)
+          if (Math.abs(state.iAccel) >= 0.05) {
+            state.iCabinSpeed = Math.max(-95, Math.min(95, state.iCabinSpeed + state.iAccel * dt * 8));
+          }
+          state.iSceneryOffset += state.iCabinSpeed * dt * 3.8;
+
+          // Pendulum damped spring toward thetaEq = -atan(a / 9.8)
+          const thetaEq = -Math.atan(state.iAccel / 9.8);
+          const stiffness = 18.0;
+          const damping = 3.2;
+          const alpha = stiffness * (thetaEq - state.iPendAngle) - damping * state.iPendOmega;
+          state.iPendOmega += alpha * dt;
+          state.iPendAngle += state.iPendOmega * dt;
+
+          // Ball on smooth tabletop (a_ball = -a)
+          state.iBallV += (-state.iAccel * 0.28) * dt;
+          state.iBallX += state.iBallV * dt;
+          if (state.iBallX > 1) {
+            state.iBallX = 1;
+            state.iBallV = -state.iBallV * 0.55;
+          } else if (state.iBallX < -1) {
+            state.iBallX = -1;
+            state.iBallV = -state.iBallV * 0.55;
+          }
+          drawInertial();
+        }
+
+        if (needsAnimation()) {
+          state.rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      // ============================================================
+      // 9. Event Listeners
+      // ============================================================
+      el.modeLorentzBtn.addEventListener('click', () => {
+        state.mode = 'lorentz';
+        renderAll();
+      });
+      el.modeGalileanBtn.addEventListener('click', () => {
+        state.mode = 'galilean';
+        renderAll();
+      });
+
+      for (const tab of el.tabs) {
+        tab.addEventListener('click', () => {
+          state.activeTab = tab.dataset.tab;
+          stopLoop();
+          renderAll();
+          ensureLoop();
+        });
+      }
+
+      // Tab 1 controls
+      el.cBetaSlider.addEventListener('input', () => {
+        state.cBeta = parseFloat(el.cBetaSlider.value);
+        renderAll();
+      });
+      for (const btn of el.cBetaBtns) {
+        btn.addEventListener('click', () => {
+          state.cBeta = parseFloat(btn.dataset.cbeta);
+          el.cBetaSlider.value = state.cBeta.toFixed(2);
+          renderAll();
+        });
+      }
+      el.cTimeSlider.addEventListener('input', () => {
+        state.cPlaying = false;
+        state.cTime = parseFloat(el.cTimeSlider.value);
+        renderAll();
+      });
+      el.cPlayBtn.addEventListener('click', () => {
+        state.cPlaying = !state.cPlaying;
+        updateCoordsUI();
+        if (state.cPlaying) ensureLoop();
+        else stopLoop();
+      });
+      el.cAlignBtn.addEventListener('click', () => {
+        state.cPlaying = false;
+        state.cTime = state.cEventT;
+        el.cTimeSlider.value = state.cTime.toFixed(2);
+        renderAll();
+      });
+      el.cEventXSlider.addEventListener('input', () => {
+        state.cPlaying = false;
+        state.cEventX = parseFloat(el.cEventXSlider.value);
+        state.cTime = state.cEventT;
+        el.cTimeSlider.value = state.cTime.toFixed(2);
+        renderAll();
+      });
+      for (const btn of el.cEventBtns) {
+        btn.addEventListener('click', () => {
+          const p = EVENT_PRESETS[btn.dataset.epreset];
+          if (!p) return;
+          state.cPlaying = false;
+          state.cEventX = p.x;
+          state.cEventT = p.t;
+          state.cTime = p.t;
+          el.cEventXSlider.value = p.x.toFixed(2);
+          el.cTimeSlider.value = p.t.toFixed(2);
+          renderAll();
+        });
+      }
+
+      // Drag/click directly on Tab 1 canvas to position event E
+      function setEventFromPointer(e) {
+        const rect = el.coordsCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const xS = (px - coordsScale.ox) / coordsScale.pxPerUnit;
+        state.cEventX = Math.max(-3.5, Math.min(3.5, Math.round(xS * 20) / 20));
+        state.cTime = state.cEventT;
+        state.cPlaying = false;
+        el.cEventXSlider.value = state.cEventX.toFixed(2);
+        el.cTimeSlider.value = state.cTime.toFixed(2);
+        renderAll();
+      }
+      el.coordsCanvas.addEventListener('pointerdown', (e) => {
+        state.cDragging = true;
+        el.coordsCanvas.setPointerCapture(e.pointerId);
+        setEventFromPointer(e);
+      });
+      el.coordsCanvas.addEventListener('pointermove', (e) => {
+        if (state.cDragging) setEventFromPointer(e);
+      });
+      el.coordsCanvas.addEventListener('pointerup', () => { state.cDragging = false; });
+      el.coordsCanvas.addEventListener('pointercancel', () => { state.cDragging = false; });
+
+      // Tab 2 controls
+      el.vFrameSlider.addEventListener('input', () => {
+        state.vFrame = parseFloat(el.vFrameSlider.value);
+        state.vRaceTime = 0;
+        renderAll();
+      });
+      el.vObjSlider.addEventListener('input', () => {
+        state.vObjPrime = parseFloat(el.vObjSlider.value);
+        state.vRaceTime = 0;
+        renderAll();
+      });
+      for (const btn of el.vObjBtns) {
+        btn.addEventListener('click', () => {
+          state.vObjPrime = parseFloat(btn.dataset.up);
+          el.vObjSlider.value = state.vObjPrime.toFixed(2);
+          state.vRaceTime = 0;
+          renderAll();
+        });
+      }
+      el.vRelaunchBtn.addEventListener('click', () => {
+        state.vRaceTime = 0;
+        state.vPaused = false;
+        renderAll();
+        ensureLoop();
+      });
+      el.vPauseBtn.addEventListener('click', () => {
+        state.vPaused = !state.vPaused;
+        updateVelocityUI();
+        if (!state.vPaused) ensureLoop();
+        else stopLoop();
+      });
+
+      // Tab 3 controls
+      const I_PRESETS = {
+        stop:   { a: 0.0,  speed: 0.0 },
+        cruise: { a: 0.0,  speed: 83.3 }, // 300 km/h
+        accel:  { a: 3.5,  speed: 20.0 },
+        brake:  { a: -4.5, speed: 60.0 }
+      };
+      for (const btn of el.iPresetBtns) {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ipreset;
+          const p = I_PRESETS[k];
+          if (!p) return;
+          state.iPreset = k;
+          state.iAccel = p.a;
+          state.iCabinSpeed = p.speed;
+          if (Math.abs(p.a) < 0.05) {
+            state.iBallV = 0;
+          }
+          renderAll();
+          ensureLoop();
+        });
+      }
+      el.iAccelSlider.addEventListener('input', () => {
+        state.iPreset = '';
+        state.iAccel = parseFloat(el.iAccelSlider.value);
+        renderAll();
+        ensureLoop();
+      });
+      el.iCurtainBtn.addEventListener('click', () => {
+        state.iCurtainClosed = !state.iCurtainClosed;
+        renderAll();
+      });
+      el.iResetBallBtn.addEventListener('click', () => {
+        state.iBallX = 0;
+        state.iBallV = 0;
+        renderAll();
+      });
+      el.iNudgeBallBtn.addEventListener('click', () => {
+        state.iBallV = state.iBallX > 0.2 ? -0.55 : 0.55;
+        ensureLoop();
+      });
+
+      // Theme toggle wiring
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      function syncThemeBtnLabel() {
+        if (!themeToggleBtn) return;
+        const isLight = document.documentElement.classList.contains('light');
+        themeToggleBtn.textContent = isLight ? '切换深色' : '切换浅色';
+      }
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+          const isLight = document.documentElement.classList.toggle('light');
+          try {
+            localStorage.setItem('spacetime-theme', isLight ? 'light' : 'dark');
+          } catch (e) {}
+          syncThemeBtnLabel();
+          window.dispatchEvent(new Event('themechange'));
+        });
+        syncThemeBtnLabel();
+      }
+
+      // Live theme sync & resize
+      window.addEventListener('themechange', () => {
+        syncThemeBtnLabel();
+        renderAll();
+      });
+      const ro = new ResizeObserver(renderAll);
+      ro.observe(document.body);
+
+      renderAll();
+      ensureLoop();
+    })();
+  </script>
+</body>
+</html>

@@ -62,6 +62,22 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
 
+    <!-- Shared Site Navigation -->
+    <nav aria-label="演示合集导航" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="text-[var(--muted-foreground)] font-medium mr-1">演示合集：</span>
+        <a href="./index.html" aria-current="page" class="px-2.5 py-1 rounded-md font-medium whitespace-nowrap" style="background:var(--primary);color:var(--primary-foreground);">
+          时空图与参考系
+        </a>
+        <a href="./intuition.html" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors whitespace-nowrap">
+          公式直觉：x'、t'、v 与惯性系
+        </a>
+      </div>
+      <a href="https://github.com/openseem/spacetime-frames-demo" target="_blank" rel="noopener noreferrer" class="text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors whitespace-nowrap">
+        GitHub 仓库 ↗
+      </a>
+    </nav>
+
     <!-- Header Row -->
     <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
       <div class="min-w-0">
