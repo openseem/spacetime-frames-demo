@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>时间与空间：参考系互动演示</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --content: #111827;
+      --card: #162033;
+      --border: #28354d;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #60a5fa;
+      --primary-foreground: #0b1120;
+      --error: #f87171;
+      --warning: #fbbf24;
+      --success: #34d399;
+      --chart-1: #60a5fa;
+      --chart-4: #f87171;
+    }
+    html.light {
+      --background: #f1f5f9;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --error: #dc2626;
+      --warning: #d97706;
+      --success: #059669;
+      --chart-1: #2563eb;
+      --chart-4: #dc2626;
+    }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    * { box-sizing: border-box; }
+    input[type="range"] {
+      height: 6px;
+      cursor: pointer;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("spacetime-theme");
+        var preferLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        if (saved === "light" || (!saved && preferLight)) {
+          document.documentElement.classList.add("light");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-4 min-w-0">
+
+    <!-- Header Row -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[var(--foreground)]">时间与空间：参考系互动演示</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          自然单位制 <span class="font-mono">c = 1</span>（空间单位：光秒，时间单位：秒），光在时空图中严格沿 45° 对角线传播。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+        <button id="themeToggleBtn" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--foreground)] hover:border-[var(--primary)] transition-colors whitespace-nowrap">
+          切换浅色
+        </button>
+        <div role="tablist" aria-label="物理变换模式" class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--content)] p-1 shrink-0">
+        <button id="modeLorentzBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap">
+          洛伦兹变换（相对论）
+        </button>
+        <button id="modeGalileanBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap">
+          伽利略变换（牛顿经典）
+        </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scenario Tab Strip -->
+    <nav aria-label="演示场景" class="overflow-x-auto whitespace-nowrap flex gap-2 pb-1 -mx-1 px-1">
+      <button data-scenario="simultaneity" type="button" class="scenario-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        1. 同时性的相对性（火车闪电）
+      </button>
+      <button data-scenario="dilation" type="button" class="scenario-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        2. 时间膨胀（光钟与对称性）
+      </button>
+      <button data-scenario="contraction" type="button" class="scenario-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        3. 长度收缩（世界带切片）
+      </button>
+      <button data-scenario="invariant" type="button" class="scenario-tab px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors shrink-0">
+        4. 时空间隔 s²（自由拖拽）
+      </button>
+    </nav>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start min-w-0">
+
+      <!-- Left Column: Minkowski Diagram + Linked World View -->
+      <div class="lg:col-span-7 space-y-4 min-w-0">
+
+        <!-- Minkowski Spacetime Canvas Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-semibold text-[var(--foreground)]">闵可夫斯基时空图</span>
+              <span id="viewerBadge" class="text-xs px-2 py-0.5 rounded-full font-medium border whitespace-nowrap"></span>
+            </div>
+            <div id="diagramLegend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+          <div class="relative w-full min-w-0">
+            <canvas id="minkowskiCanvas" class="w-full block rounded-lg border border-[var(--border)] touch-none" style="height: 430px;"></canvas>
+          </div>
+          <p id="canvasHint" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between gap-2 flex-wrap"></p>
+        </section>
+
+        <!-- Linked Physical View Card / Scenario 4 Event Presets -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="worldCardTitle" class="text-sm font-semibold text-[var(--foreground)]">同步物理视角（1D 空间快照）</h2>
+            <span id="worldCardSub" class="text-xs text-[var(--muted-foreground)] font-mono tabular-nums"></span>
+          </div>
+
+          <div id="worldCanvasWrap" class="w-full min-w-0">
+            <canvas id="worldCanvas" class="w-full block rounded-lg border border-[var(--border)]" style="height: 175px;"></canvas>
+          </div>
+
+          <div id="invariantPresetWrap" class="hidden space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-[var(--muted-foreground)]">快速预设：</span>
+              <button data-preset="spacelike" type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">
+                类空（顺序可反转）
+              </button>
+              <button data-preset="timelike" type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">
+                类时（因果相连）
+              </button>
+              <button data-preset="lightlike" type="button" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">
+                类光（光信号）
+              </button>
+            </div>
+            <div id="causalBanner" class="rounded-lg border p-3 text-xs leading-relaxed"></div>
+            <p class="text-xs text-[var(--muted-foreground)]">
+              直接拖动上方时空图中的圆点 <strong>A</strong> 或 <strong>B</strong> 改变事件位置，再拖动右侧速度滑块 <span class="font-mono">β</span> 或切换视角。
+              <br />
+              注：本演示采用 <span class="font-mono">(+, −)</span> 符号约定，即 <span class="font-mono">s² = (cΔt)² − (Δx)²</span>（类时 <span class="font-mono">&gt; 0</span>、类光 <span class="font-mono">= 0</span>、类空 <span class="font-mono">&lt; 0</span>），与 <span class="font-mono">(−, +)</span> 约定仅差一个负号，物理等价。
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Controls + Readout + Insight -->
+      <div class="lg:col-span-5 space-y-4 min-w-0">
+
+        <!-- Controls Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">参考系控制</h2>
+
+          <!-- Velocity beta -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="betaSlider" class="text-[var(--muted-foreground)]">S' 相对 S 的速度 <span class="font-mono">β = v / c</span></label>
+              <span id="betaReadout" class="font-mono tabular-nums font-semibold text-[var(--foreground)]">v = +0.60 c</span>
+            </div>
+            <input id="betaSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.60" class="w-full accent-[var(--primary)]" />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs text-[var(--muted-foreground)] mr-1">常用：</span>
+              <button data-beta="-0.60" type="button" class="beta-quick px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">-0.6c</button>
+              <button data-beta="0" type="button" class="beta-quick px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">0</button>
+              <button data-beta="0.60" type="button" class="beta-quick px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">+0.6c</button>
+              <button data-beta="0.80" type="button" class="beta-quick px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition-colors">+0.8c</button>
+            </div>
+          </div>
+
+          <!-- Observer Switch -->
+          <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">观察者视角（点击平滑洛伦兹助推）</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="viewSBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium border transition-colors text-center">
+                站在 S 系视角
+              </button>
+              <button id="viewSpBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium border transition-colors text-center">
+                切换到 S' 系视角
+              </button>
+            </div>
+          </div>
+
+          <!-- Time Controls (Scenarios 1-3) -->
+          <div id="timeControlsWrap" class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <label for="timeSlider" class="text-[var(--muted-foreground)]">当前时刻切片 <span class="font-mono">T</span></label>
+              <span id="timeReadout" class="font-mono tabular-nums font-semibold text-[var(--foreground)]">1.50 s</span>
+            </div>
+            <input id="timeSlider" type="range" min="-0.5" max="4.8" step="0.01" value="1.50" class="w-full accent-[var(--primary)]" />
+            <div class="flex items-center gap-2">
+              <button id="playPauseBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] transition-opacity hover:opacity-90">
+                播放
+              </button>
+              <button id="resetTimeBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors">
+                重置时间
+              </button>
+            </div>
+          </div>
+
+          <!-- Display Toggles -->
+          <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[var(--foreground)]">
+              <input id="toggleSpGrid" type="checkbox" checked class="accent-[var(--primary)]" />
+              S' 网格
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[var(--foreground)]">
+              <input id="toggleLightCone" type="checkbox" checked class="accent-[var(--primary)]" />
+              光锥
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[var(--foreground)]">
+              <input id="toggleHyperbola" type="checkbox" checked class="accent-[var(--primary)]" />
+              等间隔双曲线
+            </label>
+          </div>
+        </section>
+
+        <!-- Live Readout Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">实时坐标与不变量</h2>
+            <span id="modeBadge" class="text-xs px-2 py-0.5 rounded font-medium border"></span>
+          </div>
+
+          <!-- Summary 4 Badges -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2 text-xs font-mono tabular-nums">
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="text-[var(--muted-foreground)] font-sans">β = v/c</div>
+              <div id="statBeta" class="font-semibold text-[var(--foreground)] mt-0.5">+0.60</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="text-[var(--muted-foreground)] font-sans">洛伦兹因子 γ</div>
+              <div id="statGamma" class="font-semibold text-[var(--foreground)] mt-0.5">1.250</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="text-[var(--muted-foreground)] font-sans">时间膨胀 γ</div>
+              <div id="statDilation" class="font-semibold text-[var(--foreground)] mt-0.5">1.250×</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--content)] p-2">
+              <div class="text-[var(--muted-foreground)] font-sans">长度比例 1/γ</div>
+              <div id="statContraction" class="font-semibold text-[var(--foreground)] mt-0.5">0.800×</div>
+            </div>
+          </div>
+
+          <!-- Scenario Comparison Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse font-mono tabular-nums">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] font-sans">
+                  <th class="text-left py-1.5 pr-2 font-medium">物理量</th>
+                  <th id="colSHeader" class="text-right py-1.5 px-2 font-medium">参考系 S</th>
+                  <th id="colSpHeader" class="text-right py-1.5 pl-2 font-medium">参考系 S'</th>
+                </tr>
+              </thead>
+              <tbody id="readoutTableBody" class="divide-y divide-[var(--border)]"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Dynamic Insight Card -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 min-w-0">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">此刻你在看什么？</h2>
+          <div id="insightText" class="text-xs leading-relaxed text-[var(--muted-foreground)] space-y-2"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. State
+      // ============================================================
+      const SCENARIO_DEFAULT_T = {
+        simultaneity: 1.50,
+        dilation: 2.50,
+        contraction: 1.50,
+        invariant: 0.00
+      };
+
+      const EVENT_PRESETS = {
+        spacelike: { A: { x: 0.0, t: 0.0 }, B: { x: 2.4, t: 1.2 } },
+        timelike:  { A: { x: 0.0, t: 0.0 }, B: { x: 1.0, t: 2.5 } },
+        lightlike: { A: { x: 0.0, t: 0.0 }, B: { x: 2.0, t: 2.0 } }
+      };
+
+      const state = {
+        mode: 'lorentz',           // 'lorentz' | 'galilean'
+        scenario: 'simultaneity',  // 'simultaneity' | 'dilation' | 'contraction' | 'invariant'
+        beta: 0.60,
+        viewerFrame: 'S',          // 'S' | 'Sp'
+        betaView: 0.0,
+        targetBetaView: 0.0,
+        animStartBeta: 0.0,
+        animStartTime: 0,
+        animDuration: 450,
+        isBoosting: false,
+        tNow: 1.50,
+        isPlaying: false,
+        lastFrameTime: 0,
+        showSpGrid: true,
+        showLightCone: true,
+        showHyperbola: true,
+        events: {
+          A: { x: 0.0, t: 0.0 },
+          B: { x: 2.4, t: 1.2 }
+        },
+        dragTarget: null,          // null | 'slice' | 'A' | 'B'
+        hoverTarget: null,
+        rafId: null
+      };
+
+      const L0 = 3.0; // Rest length of train / rod (光秒)
+
+      // ============================================================
+      // 2. Unified Math Engine (Natural Units c = 1)
+      // ============================================================
+      function gammaOf(b, mode) {
+        if (mode === 'galilean') return 1;
+        const clamped = Math.max(-0.9999, Math.min(0.9999, b));
+        return 1 / Math.sqrt(1 - clamped * clamped);
+      }
+
+      function toSPrime(x, t, beta, mode) {
+        if (mode === 'galilean') {
+          return { x: x - beta * t, t: t };
+        }
+        const g = gammaOf(beta, 'lorentz');
+        return { x: g * (x - beta * t), t: g * (t - beta * x) };
+      }
+
+      function fromSPrime(xp, tp, beta, mode) {
+        if (mode === 'galilean') {
+          return { x: xp + beta * tp, t: tp };
+        }
+        const g = gammaOf(beta, 'lorentz');
+        return { x: g * (xp + beta * tp), t: g * (tp + beta * xp) };
+      }
+
+      function toViewer(xS, tS, betaView, mode) {
+        if (mode === 'galilean') {
+          return { X: xS - betaView * tS, T: tS };
+        }
+        const gv = gammaOf(betaView, 'lorentz');
+        return { X: gv * (xS - betaView * tS), T: gv * (tS - betaView * xS) };
+      }
+
+      function fromViewer(X, T, betaView, mode) {
+        if (mode === 'galilean') {
+          return { x: X + betaView * T, t: T };
+        }
+        const gv = gammaOf(betaView, 'lorentz');
+        return { x: gv * (X + betaView * T), t: gv * (T + betaView * X) };
+      }
+
+      function relVelocity(vTargetInS, vFrameInS, mode) {
+        if (mode === 'galilean') return vTargetInS - vFrameInS;
+        return (vTargetInS - vFrameInS) / (1 - vTargetInS * vFrameInS);
+      }
+
+      function intervalSq(dx, dt) {
+        return dt * dt - dx * dx;
+      }
+
+      function intersectLinearWorldlineWithT(fnFromParam, tTarget, betaView, mode) {
+        const s0 = fnFromParam(0);
+        const s1 = fnFromParam(1);
+        const v0 = toViewer(s0.x, s0.t, betaView, mode);
+        const v1 = toViewer(s1.x, s1.t, betaView, mode);
+        const dT = v1.T - v0.T;
+        if (Math.abs(dT) < 1e-9) return null;
+        const p = (tTarget - v0.T) / dT;
+        return {
+          p,
+          X: v0.X + p * (v1.X - v0.X),
+          T: tTarget,
+          xS: s0.x + p * (s1.x - s0.x),
+          tS: s0.t + p * (s1.t - s0.t)
+        };
+      }
+
+      function getSimultaneityEvents(beta, mode) {
+        if (mode === 'lorentz') {
+          const rearS = fromSPrime(-L0 / 2, L0 / 2, beta, 'lorentz');
+          const frontS = fromSPrime(L0 / 2, L0 / 2, beta, 'lorentz');
+          return {
+            rearS,
+            frontS,
+            rearSp: { x: -L0 / 2, t: L0 / 2 },
+            frontSp: { x: L0 / 2, t: L0 / 2 }
+          };
+        } else {
+          // Light travels at ±c in S; train walls move at x_S = ±L0/2 + beta*t_S
+          const tRear = (L0 / 2) / (1 + beta);
+          const rearS = { x: -tRear, t: tRear };
+          const tFront = (L0 / 2) / (1 - beta);
+          const frontS = { x: tFront, t: tFront };
+          return {
+            rearS,
+            frontS,
+            rearSp: toSPrime(rearS.x, rearS.t, beta, 'galilean'),
+            frontSp: toSPrime(frontS.x, frontS.t, beta, 'galilean')
+          };
+        }
+      }
+
+      function fmt(n, digits = 2) {
+        const val = Math.abs(n) < 1e-9 ? 0 : n;
+        return val.toFixed(digits);
+      }
+
+      function fmtSigned(n, digits = 2) {
+        const val = Math.abs(n) < 1e-9 ? 0 : n;
+        return (val > 0 ? '+' : '') + val.toFixed(digits);
+      }
+
+      // ============================================================
+      // 3. Theme Colors (Synced with Host CSS Variables)
+      // ============================================================
+      function readCssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function parseColorWithAlpha(colorStr, alpha) {
+        if (!colorStr) return `rgba(128,128,128,${alpha})`;
+        if (colorStr.startsWith('#')) {
+          let hex = colorStr.slice(1);
+          if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+          if (hex.length >= 6) {
+            const r = parseInt(hex.slice(0, 2), 16);
+            const g = parseInt(hex.slice(2, 4), 16);
+            const b = parseInt(hex.slice(4, 6), 16);
+            return `rgba(${r},${g},${b},${alpha})`;
+          }
+        }
+        const rgbMatch = colorStr.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+        if (rgbMatch) {
+          return `rgba(${rgbMatch[1]},${rgbMatch[2]},${rgbMatch[3]},${alpha})`;
+        }
+        // Fallback: use color-mix if supported, else return raw color
+        return `color-mix(in srgb, ${colorStr} ${Math.round(alpha * 100)}%, transparent)`;
+      }
+
+      function getThemeColors() {
+        const isLight = document.documentElement.classList.contains('light');
+        const bg = readCssVar('--content') || readCssVar('--background') || (isLight ? '#f8fafc' : '#0f172a');
+        const card = readCssVar('--card') || (isLight ? '#ffffff' : '#1e293b');
+        const fg = readCssVar('--foreground') || (isLight ? '#0f172a' : '#f1f5f9');
+        const muted = readCssVar('--muted-foreground') || (isLight ? '#64748b' : '#94a3b8');
+        const border = readCssVar('--border') || (isLight ? '#cbd5e1' : '#334155');
+        const frameS = readCssVar('--primary') || readCssVar('--chart-1') || (isLight ? '#2563eb' : '#60a5fa');
+        const frameSp = readCssVar('--error') || readCssVar('--chart-4') || (isLight ? '#dc2626' : '#f87171');
+        const light = readCssVar('--warning') || (isLight ? '#d97706' : '#fbbf24');
+        const invariant = readCssVar('--success') || (isLight ? '#059669' : '#34d399');
+        return { isLight, bg, card, fg, muted, border, frameS, frameSp, light, invariant };
+      }
+
+      // ============================================================
+      // 4. DOM References
+      // ============================================================
+      const el = {
+        modeLorentzBtn: document.getElementById('modeLorentzBtn'),
+        modeGalileanBtn: document.getElementById('modeGalileanBtn'),
+        scenarioTabs: Array.from(document.querySelectorAll('.scenario-tab')),
+        viewerBadge: document.getElementById('viewerBadge'),
+        diagramLegend: document.getElementById('diagramLegend'),
+        minkowskiCanvas: document.getElementById('minkowskiCanvas'),
+        canvasHint: document.getElementById('canvasHint'),
+        worldCardTitle: document.getElementById('worldCardTitle'),
+        worldCardSub: document.getElementById('worldCardSub'),
+        worldCanvasWrap: document.getElementById('worldCanvasWrap'),
+        worldCanvas: document.getElementById('worldCanvas'),
+        invariantPresetWrap: document.getElementById('invariantPresetWrap'),
+        presetBtns: Array.from(document.querySelectorAll('.preset-btn')),
+        causalBanner: document.getElementById('causalBanner'),
+        betaSlider: document.getElementById('betaSlider'),
+        betaReadout: document.getElementById('betaReadout'),
+        betaQuicks: Array.from(document.querySelectorAll('.beta-quick')),
+        viewSBtn: document.getElementById('viewSBtn'),
+        viewSpBtn: document.getElementById('viewSpBtn'),
+        timeControlsWrap: document.getElementById('timeControlsWrap'),
+        timeSlider: document.getElementById('timeSlider'),
+        timeReadout: document.getElementById('timeReadout'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        resetTimeBtn: document.getElementById('resetTimeBtn'),
+        toggleSpGrid: document.getElementById('toggleSpGrid'),
+        toggleLightCone: document.getElementById('toggleLightCone'),
+        toggleHyperbola: document.getElementById('toggleHyperbola'),
+        modeBadge: document.getElementById('modeBadge'),
+        statBeta: document.getElementById('statBeta'),
+        statGamma: document.getElementById('statGamma'),
+        statDilation: document.getElementById('statDilation'),
+        statContraction: document.getElementById('statContraction'),
+        colSHeader: document.getElementById('colSHeader'),
+        colSpHeader: document.getElementById('colSpHeader'),
+        readoutTableBody: document.getElementById('readoutTableBody'),
+        insightText: document.getElementById('insightText')
+      };
+
+      const mCtx = el.minkowskiCanvas.getContext('2d');
+      const wCtx = el.worldCanvas.getContext('2d');
+
+      // Current Minkowski world-to-pixel mapping (enforcing strict 1:1 aspect ratio)
+      const viewMap = {
+        width: 600,
+        height: 430,
+        scale: 44,      // pxPerUnitX === pxPerUnitT
+        originX: 300,
+        originY: 320,
+        xMin: -5, xMax: 5,
+        tMin: -1.5, tMax: 5.5
+      };
+
+      function syncCanvasSize(canvas, targetHeight) {
+        const rect = canvas.getBoundingClientRect();
+        const cssW = Math.max(240, Math.round(rect.width || canvas.parentElement.clientWidth || 600));
+        const cssH = targetHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+          canvas.width = Math.round(cssW * dpr);
+          canvas.height = Math.round(cssH * dpr);
+          canvas.style.height = cssH + 'px';
+        }
+        return { cssW, cssH, dpr };
+      }
+
+      function computeViewMap(cssW, cssH) {
+        const padLeft = 42;
+        const padRight = 22;
+        const padTop = 26;
+        const padBottom = 34;
+        const availW = Math.max(120, cssW - padLeft - padRight);
+        const availH = Math.max(120, cssH - padTop - padBottom);
+
+        let xSpan, tSpan, xCenter, tCenter;
+        if (state.scenario === 'invariant') {
+          xSpan = 9.0;  // [-4.5, 4.5]
+          tSpan = 9.0;  // [-4.5, 4.5]
+          xCenter = 0;
+          tCenter = 0;
+        } else if (state.scenario === 'simultaneity') {
+          xSpan = 8.4;
+          tSpan = 6.2;
+          xCenter = 0.6;
+          tCenter = 2.1;
+        } else if (state.scenario === 'dilation') {
+          xSpan = 7.6;
+          tSpan = 6.2;
+          xCenter = 0.3;
+          tCenter = 2.1;
+        } else {
+          xSpan = 8.2;
+          tSpan = 5.6;
+          xCenter = 0.4;
+          tCenter = 1.6;
+        }
+
+        // Strict 1:1 scale so light cones are exact 45-degree diagonals
+        const scale = Math.min(availW / xSpan, availH / tSpan);
+        const originX = padLeft + availW / 2 - xCenter * scale;
+        const originY = padTop + availH / 2 + tCenter * scale;
+
+        viewMap.width = cssW;
+        viewMap.height = cssH;
+        viewMap.scale = scale;
+        viewMap.originX = originX;
+        viewMap.originY = originY;
+        viewMap.xMin = -originX / scale;
+        viewMap.xMax = (cssW - originX) / scale;
+        viewMap.tMax = originY / scale;
+        viewMap.tMin = -(cssH - originY) / scale;
+      }
+
+      function worldToPx(X, T) {
+        return {
+          px: viewMap.originX + X * viewMap.scale,
+          py: viewMap.originY - T * viewMap.scale
+        };
+      }
+
+      function pxToWorld(px, py) {
+        return {
+          X: (px - viewMap.originX) / viewMap.scale,
+          T: (viewMap.originY - py) / viewMap.scale
+        };
+      }
+
+      // ============================================================
+      // 5. Drawing Helpers
+      // ============================================================
+      function drawLine(ctx, x1, y1, x2, y2, color, lineWidth = 1, dash = []) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.setLineDash(dash);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawWorldSegment(ctx, X1, T1, X2, T2, color, lineWidth = 1, dash = []) {
+        const p1 = worldToPx(X1, T1);
+        const p2 = worldToPx(X2, T2);
+        drawLine(ctx, p1.px, p1.py, p2.px, p2.py, color, lineWidth, dash);
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 9) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+        const angle = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawDot(ctx, px, py, radius, fillColor, strokeColor, lineWidth = 2) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+        if (strokeColor && lineWidth > 0) {
+          ctx.lineWidth = lineWidth;
+          ctx.strokeStyle = strokeColor;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawTag(ctx, text, px, py, bgColor, textColor, borderColor, align = 'left', baseline = 'middle') {
+        ctx.save();
+        ctx.font = '600 12px ui-sans-serif, system-ui, -apple-system, sans-serif';
+        const metrics = ctx.measureText(text);
+        const padX = 6;
+        const h = 20;
+        const w = metrics.width + padX * 2;
+        let x0 = px;
+        if (align === 'center') x0 = px - w / 2;
+        else if (align === 'right') x0 = px - w;
+        let y0 = py - h / 2;
+        if (baseline === 'top') y0 = py;
+        else if (baseline === 'bottom') y0 = py - h;
+
+        // Clamp inside canvas
+        x0 = Math.max(4, Math.min(viewMap.width - w - 4, x0));
+        y0 = Math.max(4, Math.min(viewMap.height - h - 4, y0));
+
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        const r = 4;
+        ctx.moveTo(x0 + r, y0);
+        ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, r);
+        ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, r);
+        ctx.arcTo(x0, y0 + h, x0, y0, r);
+        ctx.arcTo(x0, y0, x0 + w, y0, r);
+        ctx.closePath();
+        ctx.fill();
+        if (borderColor) {
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x0 + padX, y0 + h / 2 + 0.5);
+        ctx.restore();
+      }
+
+      function drawHyperbolaBranch(ctx, x0, t0, s2, color, lineWidth = 1.6, dash = []) {
+        // Draws (t - t0)^2 - (x - x0)^2 = s2 transformed into current Viewer frame
+        if (Math.abs(s2) < 0.02) return;
+        const samples = 120;
+        const uMax = 2.6;
+        const branches = [];
+        if (s2 > 0) {
+          const r = Math.sqrt(s2);
+          branches.push(u => ({ x: x0 + r * Math.sinh(u), t: t0 + r * Math.cosh(u) }));
+          branches.push(u => ({ x: x0 + r * Math.sinh(u), t: t0 - r * Math.cosh(u) }));
+        } else {
+          const r = Math.sqrt(-s2);
+          branches.push(u => ({ x: x0 + r * Math.cosh(u), t: t0 + r * Math.sinh(u) }));
+          branches.push(u => ({ x: x0 - r * Math.cosh(u), t: t0 + r * Math.sinh(u) }));
+        }
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.setLineDash(dash);
+        for (const fn of branches) {
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= samples; i++) {
+            const u = -uMax + (2 * uMax * i) / samples;
+            const sPt = fn(u);
+            const vPt = toViewer(sPt.x, sPt.t, state.betaView, state.mode);
+            const px = worldToPx(vPt.X, vPt.T);
+            if (px.px < -200 || px.px > viewMap.width + 200 || px.py < -200 || px.py > viewMap.height + 200) {
+              started = false;
+              continue;
+            }
+            if (!started) {
+              ctx.moveTo(px.px, px.py);
+              started = true;
+            } else {
+              ctx.lineTo(px.px, px.py);
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 6. Minkowski Spacetime Canvas Renderer
+      // ============================================================
+      function drawMinkowski() {
+        const isMobile = window.innerWidth < 640;
+        const targetH = isMobile ? 345 : 430;
+        const { cssW, cssH, dpr } = syncCanvasSize(el.minkowskiCanvas, targetH);
+        computeViewMap(cssW, cssH);
+
+        const c = getThemeColors();
+        mCtx.save();
+        mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Background
+        mCtx.fillStyle = c.bg;
+        mCtx.fillRect(0, 0, cssW, cssH);
+
+        const b = state.beta;
+        const bv = state.betaView;
+        const mode = state.mode;
+
+        // 1. Subtle Viewer-frame background grid (always orthogonal)
+        const vMinX = Math.floor(viewMap.xMin) - 1;
+        const vMaxX = Math.ceil(viewMap.xMax) + 1;
+        const vMinT = Math.floor(viewMap.tMin) - 1;
+        const vMaxT = Math.ceil(viewMap.tMax) + 1;
+        for (let k = vMinX; k <= vMaxX; k++) {
+          drawWorldSegment(mCtx, k, viewMap.tMin, k, viewMap.tMax, parseColorWithAlpha(c.border, 0.28), 1);
+        }
+        for (let k = vMinT; k <= vMaxT; k++) {
+          drawWorldSegment(mCtx, viewMap.xMin, k, viewMap.xMax, k, parseColorWithAlpha(c.border, 0.28), 1);
+        }
+
+        // 2. Light Cone fill (Scenario 4) or lines
+        const coneOriginS = state.scenario === 'invariant' ? state.events.A : { x: 0, t: 0 };
+        const coneOriginV = toViewer(coneOriginS.x, coneOriginS.t, bv, mode);
+
+        if (state.showLightCone && state.scenario === 'invariant') {
+          // Shade future and past light cones in Lorentz mode (or light rays in Galilean)
+          const r = 12;
+          const pO = worldToPx(coneOriginV.X, coneOriginV.T);
+          const pFR = worldToPx(
+            toViewer(coneOriginS.x + r, coneOriginS.t + r, bv, mode).X,
+            toViewer(coneOriginS.x + r, coneOriginS.t + r, bv, mode).T
+          );
+          const pFL = worldToPx(
+            toViewer(coneOriginS.x - r, coneOriginS.t + r, bv, mode).X,
+            toViewer(coneOriginS.x - r, coneOriginS.t + r, bv, mode).T
+          );
+          const pPR = worldToPx(
+            toViewer(coneOriginS.x + r, coneOriginS.t - r, bv, mode).X,
+            toViewer(coneOriginS.x + r, coneOriginS.t - r, bv, mode).T
+          );
+          const pPL = worldToPx(
+            toViewer(coneOriginS.x - r, coneOriginS.t - r, bv, mode).X,
+            toViewer(coneOriginS.x - r, coneOriginS.t - r, bv, mode).T
+          );
+          mCtx.save();
+          mCtx.fillStyle = parseColorWithAlpha(c.light, 0.09);
+          mCtx.beginPath();
+          mCtx.moveTo(pO.px, pO.py);
+          mCtx.lineTo(pFL.px, pFL.py);
+          mCtx.lineTo(pFR.px, pFR.py);
+          mCtx.closePath();
+          mCtx.fill();
+
+          mCtx.beginPath();
+          mCtx.moveTo(pO.px, pO.py);
+          mCtx.lineTo(pPL.px, pPL.py);
+          mCtx.lineTo(pPR.px, pPR.py);
+          mCtx.closePath();
+          mCtx.fill();
+          mCtx.restore();
+        }
+
+        // 3. Scenario-specific background world-ribbons (drawn under axes)
+        if (state.scenario === 'simultaneity' || state.scenario === 'contraction') {
+          const half = L0 / 2;
+          const tLo = -10, tHi = 10;
+          const corners = [
+            toViewer(fromSPrime(-half, tLo, b, mode).x, fromSPrime(-half, tLo, b, mode).t, bv, mode),
+            toViewer(fromSPrime(half, tLo, b, mode).x, fromSPrime(half, tLo, b, mode).t, bv, mode),
+            toViewer(fromSPrime(half, tHi, b, mode).x, fromSPrime(half, tHi, b, mode).t, bv, mode),
+            toViewer(fromSPrime(-half, tHi, b, mode).x, fromSPrime(-half, tHi, b, mode).t, bv, mode)
+          ].map(p => worldToPx(p.X, p.T));
+
+          mCtx.save();
+          mCtx.fillStyle = parseColorWithAlpha(c.frameSp, 0.11);
+          mCtx.beginPath();
+          mCtx.moveTo(corners[0].px, corners[0].py);
+          for (let i = 1; i < 4; i++) mCtx.lineTo(corners[i].px, corners[i].py);
+          mCtx.closePath();
+          mCtx.fill();
+          mCtx.restore();
+
+          // Left & right edges of train/rod world ribbon
+          for (const xpEdge of [-half, half]) {
+            const p0 = toViewer(fromSPrime(xpEdge, tLo, b, mode).x, fromSPrime(xpEdge, tLo, b, mode).t, bv, mode);
+            const p1 = toViewer(fromSPrime(xpEdge, tHi, b, mode).x, fromSPrime(xpEdge, tHi, b, mode).t, bv, mode);
+            drawWorldSegment(mCtx, p0.X, p0.T, p1.X, p1.T, parseColorWithAlpha(c.frameSp, 0.55), 1.5);
+          }
+
+          // In contraction scenario, also lightly shade S platform segment x ∈ [-1.5, +1.5]
+          if (state.scenario === 'contraction') {
+            const sCorners = [
+              toViewer(-half, tLo, bv, mode),
+              toViewer(half, tLo, bv, mode),
+              toViewer(half, tHi, bv, mode),
+              toViewer(-half, tHi, bv, mode)
+            ].map(p => worldToPx(p.X, p.T));
+            mCtx.save();
+            mCtx.fillStyle = parseColorWithAlpha(c.frameS, 0.08);
+            mCtx.beginPath();
+            mCtx.moveTo(sCorners[0].px, sCorners[0].py);
+            for (let i = 1; i < 4; i++) mCtx.lineTo(sCorners[i].px, sCorners[i].py);
+            mCtx.closePath();
+            mCtx.fill();
+            mCtx.restore();
+
+            for (const xEdge of [-half, half]) {
+              const p0 = toViewer(xEdge, tLo, bv, mode);
+              const p1 = toViewer(xEdge, tHi, bv, mode);
+              drawWorldSegment(mCtx, p0.X, p0.T, p1.X, p1.T, parseColorWithAlpha(c.frameS, 0.45), 1.2, [4, 3]);
+            }
+          }
+        }
+
+        // 4. Frame S Grid (blue/primary)
+        const gridExt = 10;
+        const sColorLine = parseColorWithAlpha(c.frameS, Math.abs(bv) < 0.02 ? 0.20 : 0.26);
+        for (let k = -8; k <= 8; k++) {
+          if (k === 0) continue;
+          const a = toViewer(k, -gridExt, bv, mode);
+          const d = toViewer(k, gridExt, bv, mode);
+          drawWorldSegment(mCtx, a.X, a.T, d.X, d.T, sColorLine, 1);
+
+          const e = toViewer(-gridExt, k, bv, mode);
+          const f = toViewer(gridExt, k, bv, mode);
+          drawWorldSegment(mCtx, e.X, e.T, f.X, f.T, sColorLine, 1);
+        }
+
+        // 5. Frame S' Grid (red/error)
+        if (state.showSpGrid) {
+          const spColorLine = parseColorWithAlpha(c.frameSp, 0.28);
+          for (let k = -8; k <= 8; k++) {
+            if (k === 0) continue;
+            const s0 = fromSPrime(k, -gridExt, b, mode);
+            const s1 = fromSPrime(k, gridExt, b, mode);
+            const v0 = toViewer(s0.x, s0.t, bv, mode);
+            const v1 = toViewer(s1.x, s1.t, bv, mode);
+            drawWorldSegment(mCtx, v0.X, v0.T, v1.X, v1.T, spColorLine, 1);
+
+            const s2 = fromSPrime(-gridExt, k, b, mode);
+            const s3 = fromSPrime(gridExt, k, b, mode);
+            const v2 = toViewer(s2.x, s2.t, bv, mode);
+            const v3 = toViewer(s3.x, s3.t, bv, mode);
+            drawWorldSegment(mCtx, v2.X, v2.T, v3.X, v3.T, spColorLine, 1);
+          }
+        }
+
+        // 6. Light cone boundary rays (from S origin or Event A)
+        if (state.showLightCone) {
+          const rayLen = 14;
+          const rayDash = [6, 4];
+          const rayColor = parseColorWithAlpha(c.light, 0.85);
+          for (const dir of [-1, 1]) {
+            const pA = toViewer(coneOriginS.x - dir * rayLen, coneOriginS.t - rayLen, bv, mode);
+            const pB = toViewer(coneOriginS.x + dir * rayLen, coneOriginS.t + rayLen, bv, mode);
+            drawWorldSegment(mCtx, pA.X, pA.T, pB.X, pB.T, rayColor, 1.5, rayDash);
+          }
+        }
+
+        // 7. Invariant Hyperbolas
+        if (state.showHyperbola && mode === 'lorentz') {
+          if (state.scenario === 'dilation') {
+            drawHyperbolaBranch(mCtx, 0, 0, 1, parseColorWithAlpha(c.invariant, 0.25), 1, [3, 3]);
+            drawHyperbolaBranch(mCtx, 0, 0, 4, parseColorWithAlpha(c.invariant, 0.85), 1.9, []);
+            drawHyperbolaBranch(mCtx, 0, 0, 9, parseColorWithAlpha(c.invariant, 0.25), 1, [3, 3]);
+            drawHyperbolaBranch(mCtx, 0, 0, 16, parseColorWithAlpha(c.invariant, 0.25), 1, [3, 3]);
+            // Label main hyperbola τ = 2
+            const hPt = toViewer(1.2, Math.sqrt(4 + 1.44), bv, mode);
+            const hPx = worldToPx(hPt.X, hPt.T);
+            drawTag(mCtx, 't²−x² = 4 (τ=2s)', hPx.px + 8, hPx.py - 8, c.card, c.invariant, parseColorWithAlpha(c.invariant, 0.5), 'left', 'middle');
+          } else if (state.scenario === 'invariant') {
+            const dx = state.events.B.x - state.events.A.x;
+            const dt = state.events.B.t - state.events.A.t;
+            const s2 = intervalSq(dx, dt);
+            if (Math.abs(s2) >= 0.04) {
+              drawHyperbolaBranch(mCtx, state.events.A.x, state.events.A.t, s2, parseColorWithAlpha(c.invariant, 0.9), 2, []);
+            }
+          } else if (state.scenario === 'contraction' || state.scenario === 'simultaneity') {
+            drawHyperbolaBranch(mCtx, 0, 0, 1, parseColorWithAlpha(c.invariant, 0.35), 1.2, [4, 3]);
+            drawHyperbolaBranch(mCtx, 0, 0, -1, parseColorWithAlpha(c.invariant, 0.35), 1.2, [4, 3]);
+          }
+        }
+
+        // 8. Frame S Axes (x, ct)
+        drawFrameAxes(mCtx, false, b, bv, mode, c);
+        // 9. Frame S' Axes (x', ct')
+        if (state.showSpGrid || Math.abs(b) > 0.005 || state.scenario !== 'invariant') {
+          drawFrameAxes(mCtx, true, b, bv, mode, c);
+        }
+
+        // 10. Numeric ticks along the currently stationary (orthogonal) Viewer axes
+        drawViewerAxisTicks(mCtx, c);
+
+        // 11. Scenario-specific foreground overlays
+        if (state.scenario === 'simultaneity') {
+          drawSimultaneityOverlay(mCtx, c);
+        } else if (state.scenario === 'dilation') {
+          drawDilationOverlay(mCtx, c);
+        } else if (state.scenario === 'contraction') {
+          drawContractionOverlay(mCtx, c);
+        } else if (state.scenario === 'invariant') {
+          drawInvariantOverlay(mCtx, c);
+        }
+
+        mCtx.restore();
+      }
+
+      function drawFrameAxes(ctx, isPrime, beta, betaView, mode, c) {
+        const color = isPrime ? c.frameSp : c.frameS;
+        const ext = 10;
+        const xEnd1 = isPrime ? fromSPrime(-ext, 0, beta, mode) : { x: -ext, t: 0 };
+        const xEnd2 = isPrime ? fromSPrime(ext, 0, beta, mode) : { x: ext, t: 0 };
+        const tEnd1 = isPrime ? fromSPrime(0, -ext, beta, mode) : { x: 0, t: -ext };
+        const tEnd2 = isPrime ? fromSPrime(0, ext, beta, mode) : { x: 0, t: ext };
+
+        const vx1 = toViewer(xEnd1.x, xEnd1.t, betaView, mode);
+        const vx2 = toViewer(xEnd2.x, xEnd2.t, betaView, mode);
+        const vt1 = toViewer(tEnd1.x, tEnd1.t, betaView, mode);
+        const vt2 = toViewer(tEnd2.x, tEnd2.t, betaView, mode);
+
+        const lw = isPrime ? 2.1 : 2.1;
+        drawWorldSegment(ctx, vx1.X, vx1.T, vx2.X, vx2.T, color, lw);
+        drawWorldSegment(ctx, vt1.X, vt1.T, vt2.X, vt2.T, color, lw);
+
+        // Axis arrows & labels inside visible viewport
+        const xPos = isPrime ? fromSPrime(1, 0, beta, mode) : { x: 1, t: 0 };
+        const tPos = isPrime ? fromSPrime(0, 1, beta, mode) : { x: 0, t: 1 };
+        const vxDir = toViewer(xPos.x, xPos.t, betaView, mode);
+        const vtDir = toViewer(tPos.x, tPos.t, betaView, mode);
+
+        const pO = worldToPx(0, 0);
+        const xTip = clipRayToBox(0, 0, vxDir.X, vxDir.T, 18);
+        if (xTip) {
+          const pT = worldToPx(xTip.X, xTip.T);
+          const dx = pT.px - pO.px, dy = pT.py - pO.py;
+          const len = Math.hypot(dx, dy) || 1;
+          drawArrow(ctx, pT.px - (dx / len) * 14, pT.py - (dy / len) * 14, pT.px, pT.py, color, 2, 8);
+          drawTag(ctx, isPrime ? "x'" : 'x', pT.px - (dx / len) * 8, pT.py - 16, c.card, color, parseColorWithAlpha(color, 0.5), 'center', 'middle');
+        }
+
+        const tTip = clipRayToBox(0, 0, vtDir.X, vtDir.T, 18);
+        if (tTip) {
+          const pT = worldToPx(tTip.X, tTip.T);
+          const dx = pT.px - pO.px, dy = pT.py - pO.py;
+          const len = Math.hypot(dx, dy) || 1;
+          drawArrow(ctx, pT.px - (dx / len) * 14, pT.py - (dy / len) * 14, pT.px, pT.py, color, 2, 8);
+          drawTag(ctx, isPrime ? "ct'" : 'ct', pT.px + 18, pT.py + 8, c.card, color, parseColorWithAlpha(color, 0.5), 'left', 'middle');
+        }
+      }
+
+      function clipRayToBox(ox, oy, dx, dy, marginPx) {
+        if (Math.hypot(dx, dy) < 1e-6) return null;
+        const xLo = (-viewMap.originX + marginPx) / viewMap.scale;
+        const xHi = (viewMap.width - viewMap.originX - marginPx) / viewMap.scale;
+        const tHi = (viewMap.originY - marginPx) / viewMap.scale;
+        const tLo = -(viewMap.height - viewMap.originY - marginPx) / viewMap.scale;
+        let tMin = Infinity;
+        if (dx > 1e-9) tMin = Math.min(tMin, (xHi - ox) / dx);
+        if (dx < -1e-9) tMin = Math.min(tMin, (xLo - ox) / dx);
+        if (dy > 1e-9) tMin = Math.min(tMin, (tHi - oy) / dy);
+        if (dy < -1e-9) tMin = Math.min(tMin, (tLo - oy) / dy);
+        if (!Number.isFinite(tMin) || tMin <= 0) return null;
+        return { X: ox + tMin * dx, T: oy + tMin * dy };
+      }
+
+      function drawViewerAxisTicks(ctx, c) {
+        ctx.save();
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = c.muted;
+
+        // Horizontal ticks along T=0
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const kMinX = Math.ceil(viewMap.xMin + 0.4);
+        const kMaxX = Math.floor(viewMap.xMax - 0.4);
+        for (let k = kMinX; k <= kMaxX; k++) {
+          if (k === 0) continue;
+          const p = worldToPx(k, 0);
+          if (p.py >= 10 && p.py <= viewMap.height - 16) {
+            drawLine(ctx, p.px, p.py - 3, p.px, p.py + 3, c.muted, 1);
+            ctx.fillText(String(k), p.px, p.py + 6);
+          }
+        }
+
+        // Vertical ticks along X=0
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const kMinT = Math.ceil(viewMap.tMin + 0.3);
+        const kMaxT = Math.floor(viewMap.tMax - 0.3);
+        for (let k = kMinT; k <= kMaxT; k++) {
+          if (k === 0) continue;
+          const p = worldToPx(0, k);
+          if (p.px >= 22 && p.px <= viewMap.width - 10) {
+            drawLine(ctx, p.px - 3, p.py, p.px + 3, p.py, c.muted, 1);
+            ctx.fillText(String(k), p.px - 7, p.py);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawTimeSliceBar(ctx, T, c, labelText) {
+        const py = worldToPx(0, T).py;
+        const isHot = state.dragTarget === 'slice' || state.hoverTarget === 'slice';
+        drawLine(ctx, 0, py, viewMap.width, py, isHot ? c.fg : parseColorWithAlpha(c.fg, 0.72), isHot ? 2.4 : 1.7, [6, 4]);
+        drawTag(ctx, labelText, 8, py - 14, c.card, c.fg, c.border, 'left', 'middle');
+      }
+
+      function drawSimultaneityOverlay(ctx, c) {
+        const b = state.beta, bv = state.betaView, mode = state.mode;
+        const ev = getSimultaneityEvents(b, mode);
+
+        const pEmit = worldToPx(0, 0);
+        const rearV = toViewer(ev.rearS.x, ev.rearS.t, bv, mode);
+        const frontV = toViewer(ev.frontS.x, ev.frontS.t, bv, mode);
+        const pRear = worldToPx(rearV.X, rearV.T);
+        const pFront = worldToPx(frontV.X, frontV.T);
+
+        // Actual photon worldlines stopped at hits
+        drawLine(ctx, pEmit.px, pEmit.py, pRear.px, pRear.py, c.light, 2.8);
+        drawLine(ctx, pEmit.px, pEmit.py, pFront.px, pFront.py, c.light, 2.8);
+
+        // Horizontal current time slice T = tNow
+        const vLabel = state.viewerFrame === 'Sp' ? `T' = ${fmt(state.tNow)} s` : `T = ${fmt(state.tNow)} s`;
+        drawTimeSliceBar(ctx, state.tNow, c, `当前同时面 ${vLabel}`);
+
+        // Highlight moving train segment at T = tNow
+        const leftHit = intersectLinearWorldlineWithT(tp => fromSPrime(-L0 / 2, tp, b, mode), state.tNow, bv, mode);
+        const rightHit = intersectLinearWorldlineWithT(tp => fromSPrime(L0 / 2, tp, b, mode), state.tNow, bv, mode);
+        if (leftHit && rightHit) {
+          const pL = worldToPx(leftHit.X, leftHit.T);
+          const pR = worldToPx(rightHit.X, rightHit.T);
+          drawLine(ctx, pL.px, pL.py, pR.px, pR.py, c.frameSp, 4.5);
+          drawDot(ctx, pL.px, pL.py, 4, c.frameSp, c.card, 1.5);
+          drawDot(ctx, pR.px, pR.py, 4, c.frameSp, c.card, 1.5);
+        }
+
+        // Photon dots at T = tNow (while in flight)
+        for (const [sign, hitV] of [[-1, rearV], [1, frontV]]) {
+          if (state.tNow >= 0 && state.tNow <= hitV.T) {
+            const pRay = intersectLinearWorldlineWithT(ts => ({ x: sign * ts, t: ts }), state.tNow, bv, mode);
+            if (pRay) {
+              const p = worldToPx(pRay.X, pRay.T);
+              drawDot(ctx, p.px, p.py, 5, c.light, c.card, 1.5);
+            }
+          }
+        }
+
+        // If viewing from S, show dashed line connecting E_rear and E_front (constant t'!)
+        if (mode === 'lorentz') {
+          drawLine(ctx, pRear.px, pRear.py, pFront.px, pFront.py, parseColorWithAlpha(c.frameSp, 0.7), 1.4, [3, 3]);
+        } else {
+          drawLine(ctx, pRear.px, pRear.py, pFront.px, pFront.py, parseColorWithAlpha(c.muted, 0.5), 1.2, [3, 3]);
+        }
+
+        // Flash & hit event dots
+        drawDot(ctx, pEmit.px, pEmit.py, 5.5, c.light, c.fg, 1.5);
+        drawTag(ctx, '闪光 (0,0)', pEmit.px, pEmit.py + 18, c.card, c.light, parseColorWithAlpha(c.light, 0.5), 'center', 'top');
+
+        drawDot(ctx, pRear.px, pRear.py, state.tNow >= rearV.T ? 7 : 5.5, c.frameSp, c.card, 2);
+        drawTag(ctx, `车尾 E₁`, pRear.px - 8, pRear.py - 12, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.5), 'right', 'middle');
+
+        drawDot(ctx, pFront.px, pFront.py, state.tNow >= frontV.T ? 7 : 5.5, c.frameSp, c.card, 2);
+        drawTag(ctx, `车头 E₂`, pFront.px + 8, pFront.py - 12, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.5), 'left', 'middle');
+      }
+
+      function drawDilationOverlay(ctx, c) {
+        const b = state.beta, bv = state.betaView, mode = state.mode;
+
+        // Proper time ticks τ = 1, 2, 3, 4 on Clock A (x=0) and Clock B (x'=0)
+        for (let tau = 1; tau <= 4; tau++) {
+          const pAv = toViewer(0, tau, bv, mode);
+          const pAp = worldToPx(pAv.X, pAv.T);
+          drawDot(ctx, pAp.px, pAp.py, 3.8, c.frameS, c.card, 1.5);
+
+          const sB = fromSPrime(0, tau, b, mode);
+          const pBv = toViewer(sB.x, sB.t, bv, mode);
+          const pBp = worldToPx(pBv.X, pBv.T);
+          drawDot(ctx, pBp.px, pBp.py, 3.8, c.frameSp, c.card, 1.5);
+          if (tau === 2) {
+            drawTag(ctx, 'τ_A=2s', pAp.px - 8, pAp.py, c.card, c.frameS, parseColorWithAlpha(c.frameS, 0.45), 'right', 'middle');
+            drawTag(ctx, 'τ_B=2s', pBp.px + 8, pBp.py, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.45), 'left', 'middle');
+          }
+        }
+
+        const vLabel = state.viewerFrame === 'Sp' ? `T' = ${fmt(state.tNow)} s` : `T = ${fmt(state.tNow)} s`;
+        drawTimeSliceBar(ctx, state.tNow, c, `当前同时面 ${vLabel}`);
+
+        const hitA = intersectLinearWorldlineWithT(tau => ({ x: 0, t: tau }), state.tNow, bv, mode);
+        const hitB = intersectLinearWorldlineWithT(tp => fromSPrime(0, tp, b, mode), state.tNow, bv, mode);
+
+        if (hitA && hitB) {
+          const pA = worldToPx(hitA.X, hitA.T);
+          const pB = worldToPx(hitB.X, hitB.T);
+
+          // Draw the moving clock's OWN simultaneity slice to resolve the symmetry paradox!
+          if (mode === 'lorentz' && Math.abs(b) > 0.02) {
+            if (state.viewerFrame === 'S') {
+              // Moving clock is B (proper time tauB). Its constant-t' slice hits Clock A at t_S = tauB / gamma
+              const tauB = hitB.p;
+              const sCross = fromSPrime(0, tauB, b, mode);
+              const tA_seenByB = tauB / gammaOf(b, 'lorentz');
+              const vCrossA = toViewer(0, tA_seenByB, bv, mode);
+              const pCrossA = worldToPx(vCrossA.X, vCrossA.T);
+              drawLine(ctx, pB.px, pB.py, pCrossA.px, pCrossA.py, parseColorWithAlpha(c.frameSp, 0.85), 1.8, [5, 3]);
+              drawDot(ctx, pCrossA.px, pCrossA.py, 4.5, c.card, c.frameSp, 2);
+              if (state.tNow > 0.5) {
+                drawTag(ctx, `B 眼中同时: τ_A=${fmt(tA_seenByB)}s`, pCrossA.px - 8, pCrossA.py + 12, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.5), 'right', 'middle');
+              }
+            } else {
+              // Viewer is S'. Moving clock is A (proper time tauA). Its constant-t slice hits Clock B at t' = tauA / gamma
+              const tauA = hitA.p;
+              const tB_seenByA = tauA / gammaOf(b, 'lorentz');
+              const sCrossB = fromSPrime(0, tB_seenByA, b, mode);
+              const vCrossB = toViewer(sCrossB.x, sCrossB.t, bv, mode);
+              const pCrossB = worldToPx(vCrossB.X, vCrossB.T);
+              drawLine(ctx, pA.px, pA.py, pCrossB.px, pCrossB.py, parseColorWithAlpha(c.frameS, 0.85), 1.8, [5, 3]);
+              drawDot(ctx, pCrossB.px, pCrossB.py, 4.5, c.card, c.frameS, 2);
+              if (state.tNow > 0.5) {
+                drawTag(ctx, `A 眼中同时: τ_B=${fmt(tB_seenByA)}s`, pCrossB.px + 8, pCrossB.py + 12, c.card, c.frameS, parseColorWithAlpha(c.frameS, 0.5), 'left', 'middle');
+              }
+            }
+          }
+
+          drawDot(ctx, pA.px, pA.py, 6.5, c.frameS, c.card, 2);
+          drawDot(ctx, pB.px, pB.py, 6.5, c.frameSp, c.card, 2);
+          drawTag(ctx, `钟A ${fmt(hitA.p)}s`, pA.px, pA.py - 16, c.card, c.frameS, parseColorWithAlpha(c.frameS, 0.5), 'center', 'bottom');
+          drawTag(ctx, `钟B ${fmt(hitB.p)}s`, pB.px, pB.py - 16, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.5), 'center', 'bottom');
+        }
+      }
+
+      function drawContractionOverlay(ctx, c) {
+        const b = state.beta, bv = state.betaView, mode = state.mode;
+        const half = L0 / 2;
+
+        const vLabel = state.viewerFrame === 'Sp' ? `T' = ${fmt(state.tNow)} s` : `T = ${fmt(state.tNow)} s`;
+        drawTimeSliceBar(ctx, state.tNow, c, `当前同时面 ${vLabel}`);
+
+        // Rod (fixed in S') cut by T = tNow
+        const rodL = intersectLinearWorldlineWithT(tp => fromSPrime(-half, tp, b, mode), state.tNow, bv, mode);
+        const rodR = intersectLinearWorldlineWithT(tp => fromSPrime(half, tp, b, mode), state.tNow, bv, mode);
+
+        // Platform segment (fixed in S) cut by T = tNow
+        const platL = intersectLinearWorldlineWithT(ts => ({ x: -half, t: ts }), state.tNow, bv, mode);
+        const platR = intersectLinearWorldlineWithT(ts => ({ x: half, t: ts }), state.tNow, bv, mode);
+
+        if (platL && platR) {
+          const pPL = worldToPx(platL.X, platL.T);
+          const pPR = worldToPx(platR.X, platR.T);
+          drawLine(ctx, pPL.px, pPL.py + 4, pPR.px, pPR.py + 4, c.frameS, 4);
+          drawDot(ctx, pPL.px, pPL.py + 4, 4, c.frameS, c.card, 1.5);
+          drawDot(ctx, pPR.px, pPR.py + 4, 4, c.frameS, c.card, 1.5);
+        }
+
+        if (rodL && rodR) {
+          const pL = worldToPx(rodL.X, rodL.T);
+          const pR = worldToPx(rodR.X, rodR.T);
+
+          // Show the tilted rest-length slice from the left end to prove why contraction occurs!
+          if (mode === 'lorentz' && Math.abs(b) > 0.02) {
+            if (state.viewerFrame === 'S') {
+              const tpL = rodL.p;
+              const qRs = fromSPrime(half, tpL, b, mode);
+              const qRv = toViewer(qRs.x, qRs.t, bv, mode);
+              const pQR = worldToPx(qRv.X, qRv.T);
+              drawLine(ctx, pL.px, pL.py, pQR.px, pQR.py, parseColorWithAlpha(c.frameSp, 0.8), 2, [5, 3]);
+              drawDot(ctx, pQR.px, pQR.py, 4.5, c.card, c.frameSp, 2);
+              drawTag(ctx, `固有长 L₀=3.00 (同 t')`, (pL.px + pQR.px) / 2, (pL.py + pQR.py) / 2 - 14, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.5), 'center', 'middle');
+            } else if (platL) {
+              const tsL = platL.p;
+              const qRv = toViewer(half, tsL, bv, mode);
+              const pQR = worldToPx(qRv.X, qRv.T);
+              const pPL = worldToPx(platL.X, platL.T);
+              drawLine(ctx, pPL.px, pPL.py, pQR.px, pQR.py, parseColorWithAlpha(c.frameS, 0.8), 2, [5, 3]);
+              drawDot(ctx, pQR.px, pQR.py, 4.5, c.card, c.frameS, 2);
+              drawTag(ctx, `S 标尺固有长 L₀=3.00 (同 t)`, (pPL.px + pQR.px) / 2, (pPL.py + pQR.py) / 2 + 16, c.card, c.frameS, parseColorWithAlpha(c.frameS, 0.5), 'center', 'middle');
+            }
+          }
+
+          drawLine(ctx, pL.px, pL.py - 3, pR.px, pR.py - 3, c.frameSp, 5.5);
+          drawDot(ctx, pL.px, pL.py - 3, 5.5, c.frameSp, c.card, 2);
+          drawDot(ctx, pR.px, pR.py - 3, 5.5, c.frameSp, c.card, 2);
+          const rodLen = Math.abs(rodR.X - rodL.X);
+          drawTag(ctx, `P_L`, pL.px - 6, pL.py - 16, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.45), 'right', 'middle');
+          drawTag(ctx, `P_R (L=${fmt(rodLen)})`, pR.px + 6, pR.py - 16, c.card, c.frameSp, parseColorWithAlpha(c.frameSp, 0.45), 'left', 'middle');
+        }
+      }
+
+      function drawInvariantOverlay(ctx, c) {
+        const bv = state.betaView, mode = state.mode;
+        const vA = toViewer(state.events.A.x, state.events.A.t, bv, mode);
+        const vB = toViewer(state.events.B.x, state.events.B.t, bv, mode);
+        const pA = worldToPx(vA.X, vA.T);
+        const pB = worldToPx(vB.X, vB.T);
+
+        // Projections onto viewer orthogonal axes from A to B
+        const pCorner = worldToPx(vB.X, vA.T);
+        drawLine(ctx, pA.px, pA.py, pCorner.px, pCorner.py, parseColorWithAlpha(c.fg, 0.4), 1.4, [4, 3]);
+        drawLine(ctx, pCorner.px, pCorner.py, pB.px, pB.py, parseColorWithAlpha(c.fg, 0.4), 1.4, [4, 3]);
+
+        // Vector arrow A -> B
+        const dX = vB.X - vA.X;
+        const dT = vB.T - vA.T;
+        const s2 = intervalSq(state.events.B.x - state.events.A.x, state.events.B.t - state.events.A.t);
+        const vecColor = Math.abs(s2) < 0.04 ? c.light : (s2 > 0 ? c.invariant : c.frameSp);
+        drawArrow(ctx, pA.px, pA.py, pB.px, pB.py, vecColor, 2.5, 10);
+
+        // ΔX & ΔT mini labels
+        if (Math.abs(pB.px - pA.px) > 36) {
+          drawTag(ctx, `Δx=${fmtSigned(dX)}`, (pA.px + pCorner.px) / 2, pA.py + (dT >= 0 ? 14 : -14), c.card, c.muted, c.border, 'center', 'middle');
+        }
+        if (Math.abs(pB.py - pA.py) > 28) {
+          drawTag(ctx, `Δt=${fmtSigned(dT)}`, pB.px + (dX >= 0 ? 8 : -8), (pCorner.py + pB.py) / 2, c.card, c.muted, c.border, dX >= 0 ? 'left' : 'right', 'middle');
+        }
+
+        // Draggable handles
+        const rA = (state.dragTarget === 'A' || state.hoverTarget === 'A') ? 10 : 8;
+        const rB = (state.dragTarget === 'B' || state.hoverTarget === 'B') ? 10 : 8;
+        drawDot(ctx, pA.px, pA.py, rA + 4, parseColorWithAlpha(c.frameS, 0.2), null, 0);
+        drawDot(ctx, pA.px, pA.py, rA, c.frameS, c.card, 2);
+        drawDot(ctx, pB.px, pB.py, rB + 4, parseColorWithAlpha(vecColor, 0.2), null, 0);
+        drawDot(ctx, pB.px, pB.py, rB, vecColor, c.card, 2);
+
+        drawTag(ctx, 'A (拖动)', pA.px - 10, pA.py - 14, c.card, c.frameS, parseColorWithAlpha(c.frameS, 0.55), 'right', 'bottom');
+        drawTag(ctx, 'B (拖动)', pB.px + 10, pB.py - 14, c.card, vecColor, parseColorWithAlpha(vecColor, 0.55), 'left', 'bottom');
+      }
+
+      // ============================================================
+      // 7. Linked Physical 1D World View Canvas
+      // ============================================================
+      function drawWorldView() {
+        if (state.scenario === 'invariant') return;
+        const { cssW, cssH, dpr } = syncCanvasSize(el.worldCanvas, state.scenario === 'dilation' ? 195 : 165);
+        const c = getThemeColors();
+        wCtx.save();
+        wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        wCtx.fillStyle = c.bg;
+        wCtx.fillRect(0, 0, cssW, cssH);
+
+        if (state.scenario === 'simultaneity') {
+          drawWorldSimultaneity(wCtx, cssW, cssH, c);
+        } else if (state.scenario === 'dilation') {
+          drawWorldDilation(wCtx, cssW, cssH, c);
+        } else if (state.scenario === 'contraction') {
+          drawWorldContraction(wCtx, cssW, cssH, c);
+        }
+        wCtx.restore();
+      }
+
+      function drawWorldSimultaneity(ctx, w, h, c) {
+        const b = state.beta, bv = state.betaView, mode = state.mode, T = state.tNow;
+        const xSpan = 9.0;
+        const scaleX = (w - 40) / xSpan;
+        const ox = w / 2 - 0.5 * scaleX;
+        const toPxX = X => ox + X * scaleX;
+
+        const railY = h - 42;
+        const trainY = 54;
+        const trainH = 54;
+
+        // Platform / S ruler
+        drawLine(ctx, 16, railY, w - 16, railY, parseColorWithAlpha(c.frameS, 0.5), 2);
+        const s0 = intersectLinearWorldlineWithT(ts => ({ x: 0, t: ts }), T, bv, mode);
+        ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = c.frameS;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let k = -4; k <= 4; k++) {
+          const hit = intersectLinearWorldlineWithT(ts => ({ x: k, t: ts }), T, bv, mode);
+          if (!hit) continue;
+          const px = toPxX(hit.X);
+          if (px < 18 || px > w - 18) continue;
+          drawLine(ctx, px, railY - 6, px, railY + 6, c.frameS, 1.5);
+          ctx.fillText(String(k), px, railY + 10);
+        }
+        if (s0) {
+          ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = c.muted;
+          ctx.fillText('站台 S 刻度 (光秒)', 18, railY + 26);
+        }
+
+        // Train box (S')
+        const leftHit = intersectLinearWorldlineWithT(tp => fromSPrime(-L0 / 2, tp, b, mode), T, bv, mode);
+        const rightHit = intersectLinearWorldlineWithT(tp => fromSPrime(L0 / 2, tp, b, mode), T, bv, mode);
+        const midHit = intersectLinearWorldlineWithT(tp => fromSPrime(0, tp, b, mode), T, bv, mode);
+
+        if (leftHit && rightHit) {
+          const xL = toPxX(leftHit.X);
+          const xR = toPxX(rightHit.X);
+          ctx.save();
+          ctx.fillStyle = parseColorWithAlpha(c.frameSp, 0.14);
+          ctx.strokeStyle = c.frameSp;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(xL, trainY, Math.max(8, xR - xL), trainH, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Train label & windows
+          ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.fillStyle = c.frameSp;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`车厢 S'（当前视长 ${fmt(Math.abs(rightHit.X - leftHit.X))} 光秒）`, (xL + xR) / 2, trainY - 6);
+
+          // Rear & front wall labels
+          ctx.font = '12px ui-sans-serif, system-ui, sans-serif';
+          ctx.fillStyle = c.muted;
+          ctx.textBaseline = 'top';
+          ctx.fillText('尾', xL + 10, trainY + trainH + 4);
+          ctx.fillText('头', xR - 10, trainY + trainH + 4);
+
+          // Center lamp
+          if (midHit) {
+            const xM = toPxX(midHit.X);
+            drawDot(ctx, xM, trainY + trainH / 2, 4, T >= 0 ? c.light : c.muted, c.card, 1);
+          }
+
+          // Hit flashes
+          const ev = getSimultaneityEvents(b, mode);
+          const rearV = toViewer(ev.rearS.x, ev.rearS.t, bv, mode);
+          const frontV = toViewer(ev.frontS.x, ev.frontS.t, bv, mode);
+          const cy = trainY + trainH / 2;
+
+          // Photons in flight
+          for (const [sign, hitV] of [[-1, rearV], [1, frontV]]) {
+            if (T >= 0 && T <= hitV.T) {
+              const ray = intersectLinearWorldlineWithT(ts => ({ x: sign * ts, t: ts }), T, bv, mode);
+              if (ray) {
+                const px = toPxX(ray.X);
+                const emitV = toViewer(0, 0, bv, mode);
+                const xE = toPxX(emitV.X);
+                drawLine(ctx, xE, cy, px, cy, parseColorWithAlpha(c.light, 0.5), 2, [4, 3]);
+                drawDot(ctx, px, cy, 6, c.light, c.card, 1.5);
+              }
+            } else if (T > hitV.T) {
+              const age = T - hitV.T;
+              const hitPx = toPxX(hitV.X);
+              const pulseR = Math.min(26, 8 + age * 14);
+              const alpha = Math.max(0.2, 0.85 - age * 0.25);
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(hitPx, cy, pulseR, 0, Math.PI * 2);
+              ctx.strokeStyle = parseColorWithAlpha(c.light, alpha);
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+              ctx.restore();
+              drawDot(ctx, hitPx, cy, 5, c.light, c.fg, 1);
+            }
+          }
+
+          // Hit status badge text top-left/top-right
+          ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = T >= rearV.T ? c.light : c.muted;
+          ctx.fillText(T >= rearV.T ? '● 车尾已击中' : '○ 车尾等待中', 14, 10);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = T >= frontV.T ? c.light : c.muted;
+          ctx.fillText(T >= frontV.T ? '● 车头已击中' : '○ 车头等待中', w - 14, 10);
+        }
+      }
+
+      function drawWorldDilation(ctx, w, h, c) {
+        const b = state.beta, bv = state.betaView, mode = state.mode, T = Math.max(0, state.tNow);
+        const gap = 14;
+        const pad = 12;
+        const boxW = (w - pad * 2 - gap) / 2;
+        const boxH = h - pad * 2;
+
+        const uA = relVelocity(0, bv, mode);
+        const uB = relVelocity(b, bv, mode);
+
+        const drawClockCard = (idx, title, color, u, tauFn) => {
+          const x0 = pad + idx * (boxW + gap);
+          const y0 = pad;
+          ctx.save();
+          ctx.fillStyle = c.card;
+          ctx.strokeStyle = c.border;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(x0, y0, boxW, boxH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Clip inside card
+          ctx.beginPath();
+          ctx.roundRect(x0 + 1, y0 + 1, boxW - 2, boxH - 2, 7);
+          ctx.clip();
+
+          // Header text
+          ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.fillStyle = color;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(title, x0 + 10, y0 + 8);
+
+          const rate = mode === 'lorentz' ? Math.sqrt(Math.max(0.01, 1 - u * u)) : 1;
+          const tauNow = T * rate;
+          const photonSpeed = mode === 'lorentz' ? 1.0 : Math.sqrt(1 + u * u);
+
+          ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = c.fg;
+          ctx.textAlign = 'right';
+          ctx.fillText(`τ=${fmt(tauNow)}s`, x0 + boxW - 10, y0 + 8);
+
+          // Mirror geometry (height represents 0.5 光秒; round trip = 1.0 s proper time)
+          const topY = y0 + 44;
+          const botY = y0 + boxH - 42;
+          const mirrorH = botY - topY;
+          const pxPerLs = mirrorH / 0.5; // 1 光秒 = 2 * mirrorH
+          const clockCx = x0 + boxW * 0.62;
+          const mirrorW = 44;
+
+          // Subtle motion background grid ticks scrolling at -u
+          const gridStep = pxPerLs * 0.5;
+          const scrollOffset = ((u * T * pxPerLs) % gridStep + gridStep) % gridStep;
+          for (let gx = x0 - scrollOffset; gx <= x0 + boxW; gx += gridStep) {
+            drawLine(ctx, gx, topY - 4, gx, botY + 4, parseColorWithAlpha(c.border, 0.3), 1);
+          }
+
+          // Zigzag photon trail over [T - 1.3, T]
+          const trailDur = 1.3;
+          const steps = 90;
+          const tStart = Math.max(0, T - trailDur);
+          ctx.beginPath();
+          ctx.strokeStyle = parseColorWithAlpha(c.light, 0.75);
+          ctx.lineWidth = 2;
+          let first = true;
+          for (let i = 0; i <= steps; i++) {
+            const ts = tStart + ((T - tStart) * i) / steps;
+            const tauS = ts * rate;
+            const phase = ((tauS % 1) + 1) % 1;
+            const yFrac = phase < 0.5 ? phase * 2 : (1 - phase) * 2;
+            const px = clockCx + u * (ts - T) * pxPerLs * 0.38; // compact horizontal trail scale
+            const py = botY - yFrac * mirrorH;
+            if (first) {
+              ctx.moveTo(px, py);
+              first = false;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          }
+          ctx.stroke();
+
+          // Current photon position
+          const pNow = ((tauNow % 1) + 1) % 1;
+          const yNow = botY - (pNow < 0.5 ? pNow * 2 : (1 - pNow) * 2) * mirrorH;
+
+          // Mirrors
+          ctx.fillStyle = color;
+          ctx.fillRect(clockCx - mirrorW / 2, topY - 5, mirrorW, 5);
+          ctx.fillRect(clockCx - mirrorW / 2, botY, mirrorW, 5);
+
+          // Photon dot
+          drawDot(ctx, clockCx, yNow, 5.5, c.light, c.card, 1.5);
+
+          // Footer speed info
+          ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = (mode === 'galilean' && Math.abs(u) > 0.02) ? c.frameSp : c.muted;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          const statusLabel = Math.abs(u) < 0.02
+            ? '静止 · 光速 = 1.00c'
+            : `v=${fmtSigned(u)}c · 光速=${fmt(photonSpeed)}c`;
+          ctx.fillText(statusLabel, x0 + boxW / 2, y0 + boxH - 8);
+
+          ctx.restore();
+        };
+
+        drawClockCard(0, '光钟 A（S 系）', c.frameS, uA);
+        drawClockCard(1, "光钟 B（S' 系）", c.frameSp, uB);
+      }
+
+      function drawWorldContraction(ctx, w, h, c) {
+        const b = state.beta, bv = state.betaView, mode = state.mode, T = state.tNow;
+        const xSpan = 8.4;
+        const scaleX = (w - 48) / xSpan;
+        const ox = w / 2 - 0.3 * scaleX;
+        const toPxX = X => ox + X * scaleX;
+
+        const platY = h - 54;
+        const rodY = 58;
+
+        // S platform ruler background line
+        drawLine(ctx, 18, platY + 12, w - 18, platY + 12, parseColorWithAlpha(c.border, 0.7), 1.5);
+
+        // S Platform Segment (x ∈ [-1.5, +1.5])
+        const pL = intersectLinearWorldlineWithT(ts => ({ x: -L0 / 2, t: ts }), T, bv, mode);
+        const pR = intersectLinearWorldlineWithT(ts => ({ x: L0 / 2, t: ts }), T, bv, mode);
+        if (pL && pR) {
+          const xL = toPxX(pL.X);
+          const xR = toPxX(pR.X);
+          ctx.save();
+          ctx.fillStyle = parseColorWithAlpha(c.frameS, 0.22);
+          ctx.strokeStyle = c.frameS;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(xL, platY, Math.max(8, xR - xL), 24, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Dimension bracket below S segment
+          const by = platY + 34;
+          drawLine(ctx, xL, by, xR, by, c.frameS, 1.5);
+          drawLine(ctx, xL, by - 5, xL, by + 5, c.frameS, 1.5);
+          drawLine(ctx, xR, by - 5, xR, by + 5, c.frameS, 1.5);
+          ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = c.frameS;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`S 标尺: ${fmt(Math.abs(pR.X - pL.X))} 光秒`, (xL + xR) / 2, by + 4);
+        }
+
+        // S' Rod (x' ∈ [-1.5, +1.5])
+        const rL = intersectLinearWorldlineWithT(tp => fromSPrime(-L0 / 2, tp, b, mode), T, bv, mode);
+        const rR = intersectLinearWorldlineWithT(tp => fromSPrime(L0 / 2, tp, b, mode), T, bv, mode);
+        if (rL && rR) {
+          const xL = toPxX(rL.X);
+          const xR = toPxX(rR.X);
+          ctx.save();
+          ctx.fillStyle = parseColorWithAlpha(c.frameSp, 0.24);
+          ctx.strokeStyle = c.frameSp;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(xL, rodY, Math.max(8, xR - xL), 24, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Dimension bracket above S' rod
+          const by = rodY - 12;
+          drawLine(ctx, xL, by, xR, by, c.frameSp, 1.5);
+          drawLine(ctx, xL, by - 5, xL, by + 5, c.frameSp, 1.5);
+          drawLine(ctx, xR, by - 5, xR, by + 5, c.frameSp, 1.5);
+          ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = c.frameSp;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`S' 标尺: ${fmt(Math.abs(rR.X - rL.X))} 光秒`, (xL + xR) / 2, by - 5);
+
+          // Tiny clocks on left & right ends of rod showing proper time t'
+          if (mode === 'lorentz') {
+            ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.fillStyle = c.muted;
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'center';
+            ctx.fillText(`t'_L=${fmt(rL.p)}s`, xL, rodY + 28);
+            ctx.fillText(`t'_R=${fmt(rR.p)}s`, xR, rodY + 28);
+          }
+        }
+      }
+
+      // ============================================================
+      // 8. UI Chrome, Readout Table, and Dynamic Insight
+      // ============================================================
+      function styleToggleButton(btn, active, activeVar = '--primary', activeFgVar = '--primary-foreground') {
+        if (active) {
+          btn.style.backgroundColor = `var(${activeVar})`;
+          btn.style.color = `var(${activeFgVar})`;
+          btn.style.borderColor = `var(${activeVar})`;
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--muted-foreground)';
+          btn.style.borderColor = 'transparent';
+        }
+      }
+
+      function updateUI() {
+        const isLorentz = state.mode === 'lorentz';
+        const b = state.beta;
+        const g = gammaOf(b, state.mode);
+
+        // Mode segmented buttons
+        styleToggleButton(el.modeLorentzBtn, isLorentz);
+        styleToggleButton(el.modeGalileanBtn, !isLorentz);
+
+        // Scenario tabs
+        for (const tab of el.scenarioTabs) {
+          const active = tab.dataset.scenario === state.scenario;
+          tab.style.backgroundColor = active ? 'var(--primary)' : 'var(--card)';
+          tab.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+          tab.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+        }
+
+        // Viewer perspective buttons
+        const isS = state.viewerFrame === 'S';
+        el.viewSBtn.style.backgroundColor = isS ? 'var(--primary)' : 'var(--content)';
+        el.viewSBtn.style.color = isS ? 'var(--primary-foreground)' : 'var(--foreground)';
+        el.viewSBtn.style.borderColor = isS ? 'var(--primary)' : 'var(--border)';
+
+        el.viewSpBtn.style.backgroundColor = !isS ? 'var(--error)' : 'var(--content)';
+        el.viewSpBtn.style.color = !isS ? 'var(--primary-foreground)' : 'var(--foreground)';
+        el.viewSpBtn.style.borderColor = !isS ? 'var(--error)' : 'var(--border)';
+
+        // Viewer badge
+        el.viewerBadge.textContent = isS ? '当前视角：静止参考系 S' : "当前视角：运动参考系 S'";
+        el.viewerBadge.style.color = isS ? 'var(--primary)' : 'var(--error)';
+        el.viewerBadge.style.borderColor = isS ? 'var(--primary)' : 'var(--error)';
+        el.viewerBadge.style.backgroundColor = 'var(--content)';
+
+        // Mode badge
+        el.modeBadge.textContent = isLorentz ? 'c 恒定 · 时空统一' : '时间绝对 · c 不恒定';
+        el.modeBadge.style.color = isLorentz ? 'var(--success)' : 'var(--warning)';
+        el.modeBadge.style.borderColor = isLorentz ? 'var(--success)' : 'var(--warning)';
+
+        // Sliders & stats
+        el.betaReadout.textContent = `v = ${fmtSigned(b)} c`;
+        el.timeReadout.textContent = `${fmt(state.tNow)} s`;
+        el.statBeta.textContent = fmtSigned(b);
+        el.statGamma.textContent = isLorentz ? fmt(g, 3) : '1.000（牛顿）';
+        el.statDilation.textContent = `${fmt(g, 3)}×`;
+        el.statContraction.textContent = `${fmt(1 / g, 3)}×`;
+
+        // Toggle time controls & world card visibility
+        const isInv = state.scenario === 'invariant';
+        el.timeControlsWrap.classList.toggle('hidden', isInv);
+        el.worldCanvasWrap.classList.toggle('hidden', isInv);
+        el.invariantPresetWrap.classList.toggle('hidden', !isInv);
+
+        el.playPauseBtn.textContent = state.isPlaying ? '暂停' : '播放';
+
+        if (isInv) {
+          el.worldCardTitle.textContent = '事件预设与因果判定';
+          el.worldCardSub.textContent = `A(${fmt(state.events.A.x)}, ${fmt(state.events.A.t)}) → B(${fmt(state.events.B.x)}, ${fmt(state.events.B.t)})`;
+          el.canvasHint.innerHTML = '<span>提示：拖动圆点 <strong>A</strong> 或 <strong>B</strong> 修改事件；拖动右侧速度 β 观察坐标变化。</span><span>1:1 等比例坐标</span>';
+        } else {
+          const titles = {
+            simultaneity: ['同步物理视角（站台与火车快照）', `L₀ = ${fmt(L0, 1)} 光秒`],
+            dilation: ['同步物理视角（双爱因斯坦光钟）', '镜距 0.5 光秒 · 往返 1.0 s'],
+            contraction: ['同步物理视角（标尺长度对比）', `固有长 L₀ = ${fmt(L0, 2)} 光秒`]
+          };
+          el.worldCardTitle.textContent = titles[state.scenario][0];
+          el.worldCardSub.textContent = titles[state.scenario][1];
+          el.canvasHint.innerHTML = '<span>提示：在时空图中上下拖动水平<strong>同时面虚线</strong>可快速调节时刻 T。</span><span>1:1 等比例坐标（光速 45°）</span>';
+        }
+
+        // Legend pills
+        el.diagramLegend.innerHTML = `
+          <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--primary)"></i>S 坐标</span>
+          <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--error)"></i>S' 坐标</span>
+          <span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--warning)"></i>光锥 c=1</span>
+          ${isLorentz ? `<span class="inline-flex items-center gap-1"><i class="inline-block w-2.5 h-2.5 rounded-full" style="background:var(--success)"></i>不变量</span>` : ''}
+        `;
+
+        // Table headers emphasize viewer frame
+        el.colSHeader.style.color = isS ? 'var(--primary)' : 'var(--muted-foreground)';
+        el.colSpHeader.style.color = !isS ? 'var(--error)' : 'var(--muted-foreground)';
+
+        updateReadoutTableAndInsight();
+      }
+
+      function addRow(label, valS, valSp, highlightColor = '') {
+        const cls = highlightColor ? `font-semibold` : `text-[var(--foreground)]`;
+        const styleAttr = highlightColor ? `style="color:${highlightColor}"` : '';
+        return `
+          <tr>
+            <td class="py-1.5 pr-2 text-[var(--muted-foreground)] font-sans whitespace-nowrap">${label}</td>
+            <td class="py-1.5 px-2 text-right ${cls}" ${styleAttr}>${valS}</td>
+            <td class="py-1.5 pl-2 text-right ${cls}" ${styleAttr}>${valSp}</td>
+          </tr>
+        `;
+      }
+
+      function updateReadoutTableAndInsight() {
+        const b = state.beta;
+        const mode = state.mode;
+        const isLorentz = mode === 'lorentz';
+        const g = gammaOf(b, mode);
+        const isS = state.viewerFrame === 'S';
+        const rows = [];
+        let insight = '';
+
+        if (state.scenario === 'simultaneity') {
+          const ev = getSimultaneityEvents(b, mode);
+          const dtS = ev.frontS.t - ev.rearS.t;
+          const dtSp = ev.frontSp.t - ev.rearSp.t;
+          rows.push(addRow('车尾击中 E₁ (x, t)', `(${fmt(ev.rearS.x)}, ${fmt(ev.rearS.t)})`, `(${fmt(ev.rearSp.x)}, ${fmt(ev.rearSp.t)})`));
+          rows.push(addRow('车头击中 E₂ (x, t)', `(${fmt(ev.frontS.x)}, ${fmt(ev.frontS.t)})`, `(${fmt(ev.frontSp.x)}, ${fmt(ev.frontSp.t)})`));
+          rows.push(addRow('到达时间差 Δt = t₂ − t₁', `${fmtSigned(dtS)} s`, `${fmtSigned(dtSp)} s`,
+            isLorentz ? (Math.abs(dtSp) < 1e-6 ? 'var(--success)' : 'var(--warning)') : 'var(--warning)'));
+          rows.push(addRow('车厢视长 L', `${fmt(L0 / g)} 光秒`, `${fmt(L0)} 光秒`));
+
+          if (isLorentz) {
+            if (Math.abs(b) < 0.02) {
+              insight = `<p>当前相对速度 <strong>β = 0</strong>，两个参考系重合。两束光同时出发、同时抵达车尾和车头（均为 1.50 s）。</p><p>试试把速度滑块拉到 <strong>+0.60c</strong>，看看站台 S 和车厢 S' 是否还同意“同时”。</p>`;
+            } else {
+              const firstWall = b > 0 ? '车尾' : '车头';
+              insight = `<p>在 <strong>车厢 S'</strong> 看来，闪光距车头车尾等距、光速都是 c，因此 <strong>E₁ 与 E₂ 严格同时发生</strong>（都在 t' = 1.50 s）。</p>
+                <p>但在 <strong>站台 S</strong> 看来，光速依然是 45° 的 c，而${firstWall}正在迎向光源飞来，所以<strong>${firstWall}先被击中</strong>！两地时间差高达 <span class="font-mono font-semibold">${fmtSigned(dtS)} s</span>——“同时”本身就是相对的。</p>
+                <p>点击右侧“${isS ? "切换到 S' 系视角" : '站在 S 系视角'}”，看时空图如何通过剪刀式倾斜把 S' 的同时面拉平。</p>`;
+            }
+          } else {
+            insight = `<p><strong>伽利略（牛顿）模式：</strong>两个参考系都认为时间绝对一致（Δt = Δt' = ${fmtSigned(dtS)} s）。</p>
+              <p>但代价是什么？切换到 <strong>S' 系视角</strong>可以看到，两条黄色光线<strong>不再沿 45° 传播</strong>！在经典力学里，为了保住“绝对同时”，光速在不同参考系里必须变成 c ± v，这被迈克耳孙-莫雷实验否定了。</p>`;
+          }
+        } else if (state.scenario === 'dilation') {
+          const tSlice = Math.max(0, state.tNow);
+          const speedBInS = isLorentz ? 1 : Math.sqrt(1 + b * b);
+
+          rows.push(addRow(`各自 T = ${fmt(tSlice)} s 时的钟 A`, `${fmt(tSlice)} s`, `${fmt(tSlice / g)} s`, !isS ? 'var(--primary)' : ''));
+          rows.push(addRow(`各自 T = ${fmt(tSlice)} s 时的钟 B`, `${fmt(tSlice / g)} s`, `${fmt(tSlice)} s`, isS ? 'var(--error)' : ''));
+          rows.push(addRow('观测对方走时速率', `${fmt(1 / g, 3)}× (B 相对 A)`, `${fmt(1 / g, 3)}× (A 相对 B)`, isLorentz ? 'var(--success)' : 'var(--warning)'));
+          rows.push(addRow('对方光钟的光子速度', `${fmt(speedBInS)} c (B 钟)`, `${fmt(speedBInS)} c (A 钟)`, isLorentz ? 'var(--success)' : 'var(--warning)'));
+
+          if (isLorentz) {
+            if (Math.abs(b) < 0.02) {
+              insight = `<p>当前相对静止，两台光钟的光子都垂直上下反弹，走时完全同步。</p>`;
+            } else {
+              insight = `<p>在当前 <strong>${isS ? 'S 系' : "S' 系"}</strong> 视角下，<strong>对方那台光钟在横着跑</strong>，光子必须走斜线（更长的路程），而光速又锁定为 c，所以对方钟表必然变慢（读数只有自己的 <span class="font-mono">1/γ = ${fmt(1 / g, 3)}</span>）！</p>
+                <p><strong>对称性悖论怎么解？</strong>看时空图里那条倾斜的虚线：当你站在 S 看到钟 B 读数较小时，沿 <strong>B 自己的同时面</strong>斜着看回去，B 也觉得 A 走得更慢（τ_A = τ_B / γ）。两人并不矛盾，只是在比较“不同定义的同时刻”。</p>`;
+            }
+          } else {
+            insight = `<p><strong>伽利略模式：</strong>两台光钟强行同步（τ_A = τ_B）。</p>
+              <p>但观察下方光钟卡片：运动光钟的光子走了斜线却要在相同时间内完成往返，导致它的速度被迫超光速达到 <strong>√(1+β²)c = ${fmt(Math.sqrt(1 + b * b), 3)}c</strong>，违背光速不变原理。</p>`;
+          }
+        } else if (state.scenario === 'contraction') {
+          const dtPrime = L0 * b;
+          const dtS = -L0 * b;
+          rows.push(addRow("S' 标尺测量长度", `${fmt(L0 / g)} 光秒`, `${fmt(L0)} 光秒`, isS ? 'var(--error)' : 'var(--success)'));
+          rows.push(addRow('S 标尺测量长度', `${fmt(L0)} 光秒`, `${fmt(L0 / g)} 光秒`, !isS ? 'var(--primary)' : 'var(--success)'));
+          rows.push(addRow('缩减比例 L / L₀', `${fmt(1 / g, 3)}×`, `${fmt(1 / g, 3)}×`));
+          rows.push(addRow('对端同时测量的时钟差', isLorentz ? `Δt' = ${fmtSigned(dtPrime)} s` : '0.00 s', isLorentz ? `Δt = ${fmtSigned(dtS)} s` : '0.00 s'));
+
+          if (isLorentz) {
+            if (Math.abs(b) < 0.02) {
+              insight = `<p>相对速度为零时，两把标尺的长度都是固有长度 <strong>3.00 光秒</strong>。</p>`;
+            } else {
+              insight = `<p><strong>长度收缩不是物体被“压扁”了，而是四维“世界带”被不同角度切了一刀！</strong></p>
+                <p>在 ${isS ? 'S 系' : "S' 系"}看来，对方标尺的两端必须在<strong>自己的同一时刻</strong>同时读数（红色或蓝色实线段），长度为 <span class="font-mono">L = L₀/γ = ${fmt(L0 / g)} 光秒</span>。</p>
+                <p>看时空图中那条倾斜的虚线：这两个端点在对方参考系里其实是在<strong>不同时刻</strong>记录的（时钟相差 <span class="font-mono">${fmtSigned(isS ? dtPrime : dtS)} s</span>），所以测出的距离自然缩短！</p>`;
+            }
+          } else {
+            insight = `<p><strong>伽利略模式：</strong>所有观察者共享同一个绝对“现在”，切世界带永远得到相同的长度 <strong>3.00 光秒</strong>，没有长度收缩。</p>`;
+          }
+        } else {
+          // Scenario 4: Invariant s²
+          const dxS = state.events.B.x - state.events.A.x;
+          const dtS = state.events.B.t - state.events.A.t;
+          const aSp = toSPrime(state.events.A.x, state.events.A.t, b, mode);
+          const bSp = toSPrime(state.events.B.x, state.events.B.t, b, mode);
+          const dxSp = bSp.x - aSp.x;
+          const dtSp = bSp.t - aSp.t;
+          const s2S = intervalSq(dxS, dtS);
+          const s2Sp = intervalSq(dxSp, dtSp);
+
+          rows.push(addRow('空间间隔 Δx', fmtSigned(dxS), fmtSigned(dxSp)));
+          rows.push(addRow('时间间隔 cΔt', fmtSigned(dtS), fmtSigned(dtSp), (dtS * dtSp < -1e-6) ? 'var(--error)' : ''));
+          rows.push(addRow('时空间隔 s² = (cΔt)²−(Δx)²', fmtSigned(s2S), fmtSigned(s2Sp),
+            isLorentz ? 'var(--success)' : 'var(--warning)'));
+
+          // Causal banner
+          let clsLabel, clsColor, clsDetail;
+          if (Math.abs(s2S) < 0.04) {
+            clsLabel = '类光间隔（s² = 0）';
+            clsColor = 'var(--warning)';
+            clsDetail = 'A 与 B 恰好可以用一束真空光信号连接，任何参考系下都满足 |Δx| = |cΔt|。';
+          } else if (s2S > 0) {
+            clsLabel = '类时间隔（s² > 0）· 因果相连';
+            clsColor = 'var(--success)';
+            clsDetail = `B 位于 A 的光锥内。存在一个参考系使两者同地发生，且<strong>先后顺序永远无法反转</strong>（固有时间 Δτ = ${fmt(Math.sqrt(s2S))} s）。`;
+          } else {
+            const flipped = dtS * dtSp < -1e-6;
+            clsLabel = '类空间隔（s² < 0）· 无因果联系';
+            clsColor = 'var(--error)';
+            clsDetail = flipped
+              ? `<strong>发生顺序已反转！</strong>S 系认为 ${dtS >= 0 ? 'A 先于 B' : 'B 先于 A'}，但 S' 系认为 ${dtSp >= 0 ? 'A 先于 B' : 'B 先于 A'}！因为信号超光速才能抵达，所以两者不可能有因果关系。`
+              : `B 位于 A 的光锥外，光速也来不及从 A 传到 B。试着拖动速度滑块 <strong>β</strong>，你会看到 Δt' 甚至会变号反转！`;
+          }
+
+          el.causalBanner.style.borderColor = clsColor;
+          el.causalBanner.style.backgroundColor = 'var(--content)';
+          el.causalBanner.innerHTML = `<div class="font-semibold mb-1" style="color:${clsColor}">${clsLabel}</div><div class="text-[var(--muted-foreground)]">${clsDetail}</div>`;
+
+          if (isLorentz) {
+            insight = `<p>在洛伦兹变换下，无论你如何拖动 <strong>β</strong>，S 与 S' 算出的 <strong>Δx 和 Δt</strong> 都在剧烈变化，但组合出的 <strong>s² = (cΔt)² − (Δx)²</strong> 始终严格锁定（<span class="font-mono">${fmtSigned(s2S)}</span>），且事件 B 始终沿绿色的等间隔双曲线滑动。</p>
+              <p>这就是爱因斯坦说“时间与空间是同一个四维整体的不同投影”的数学本质。</p>`;
+          } else {
+            insight = `<p><strong>伽利略模式：</strong>虽然 Δt = Δt' 不变，但 <strong>s² = (cΔt)² − (Δx)²</strong> 在两个参考系中完全不相等（<span class="font-mono">${fmtSigned(s2S)}</span> vs <span class="font-mono">${fmtSigned(s2Sp)}</span>）！只有三维空间距离（同时事件）才是经典不变量。</p>`;
+          }
+        }
+
+        el.readoutTableBody.innerHTML = rows.join('');
+        el.insightText.innerHTML = insight;
+      }
+
+      // ============================================================
+      // 9. Animation Loop (Stops Immediately When Settled)
+      // ============================================================
+      function ensureLoop() {
+        if (state.rafId !== null) return;
+        state.lastFrameTime = performance.now();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function tick(now) {
+        state.rafId = null;
+        const dt = Math.min(0.05, Math.max(0, (now - state.lastFrameTime) / 1000));
+        state.lastFrameTime = now;
+        let needMore = false;
+
+        if (state.isBoosting) {
+          const p = Math.min(1, (now - state.animStartTime) / state.animDuration);
+          const eased = 1 - Math.pow(1 - p, 3); // cubic ease-out
+          state.betaView = state.animStartBeta + (state.targetBetaView - state.animStartBeta) * eased;
+          if (p >= 1 || Math.abs(state.betaView - state.targetBetaView) < 0.0005) {
+            state.betaView = state.targetBetaView;
+            state.isBoosting = false;
+          } else {
+            needMore = true;
+          }
+        }
+
+        if (state.isPlaying && state.scenario !== 'invariant') {
+          state.tNow += dt * 0.75;
+          if (state.tNow > 4.8) {
+            state.tNow = -0.5;
+          }
+          el.timeSlider.value = state.tNow.toFixed(2);
+          needMore = true;
+        }
+
+        renderAll();
+
+        if (needMore) {
+          state.rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function startBoostTo(frame) {
+        state.viewerFrame = frame;
+        state.animStartBeta = state.betaView;
+        state.targetBetaView = frame === 'S' ? 0 : state.beta;
+        state.animStartTime = performance.now();
+        state.isBoosting = Math.abs(state.targetBetaView - state.betaView) > 0.0005;
+        if (!state.isBoosting) state.betaView = state.targetBetaView;
+        updateUI();
+        renderAll();
+        if (state.isBoosting) ensureLoop();
+      }
+
+      function renderAll() {
+        drawMinkowski();
+        drawWorldView();
+        updateUI();
+      }
+
+      // ============================================================
+      // 10. Pointer Dragging on Minkowski Canvas
+      // ============================================================
+      function getCanvasPointer(e) {
+        const rect = el.minkowskiCanvas.getBoundingClientRect();
+        return {
+          px: e.clientX - rect.left,
+          py: e.clientY - rect.top
+        };
+      }
+
+      function hitTest(px, py) {
+        if (state.scenario === 'invariant') {
+          const vA = toViewer(state.events.A.x, state.events.A.t, state.betaView, state.mode);
+          const vB = toViewer(state.events.B.x, state.events.B.t, state.betaView, state.mode);
+          const pA = worldToPx(vA.X, vA.T);
+          const pB = worldToPx(vB.X, vB.T);
+          if (Math.hypot(px - pB.px, py - pB.py) <= 18) return 'B';
+          if (Math.hypot(px - pA.px, py - pA.py) <= 18) return 'A';
+          return null;
+        } else {
+          const slicePy = worldToPx(0, state.tNow).py;
+          if (Math.abs(py - slicePy) <= 14) return 'slice';
+          return null;
+        }
+      }
+
+      el.minkowskiCanvas.addEventListener('pointerdown', (e) => {
+        const { px, py } = getCanvasPointer(e);
+        const hit = hitTest(px, py);
+        if (hit) {
+          state.dragTarget = hit;
+          if (hit === 'slice') state.isPlaying = false;
+          el.minkowskiCanvas.setPointerCapture(e.pointerId);
+          el.minkowskiCanvas.style.cursor = hit === 'slice' ? 'ns-resize' : 'grabbing';
+          renderAll();
+        }
+      });
+
+      el.minkowskiCanvas.addEventListener('pointermove', (e) => {
+        const { px, py } = getCanvasPointer(e);
+        if (state.dragTarget) {
+          const world = pxToWorld(px, py);
+          if (state.dragTarget === 'slice') {
+            state.tNow = Math.max(-0.5, Math.min(4.8, world.T));
+            el.timeSlider.value = state.tNow.toFixed(2);
+          } else if (state.dragTarget === 'A' || state.dragTarget === 'B') {
+            const clampedX = Math.max(-4.0, Math.min(4.0, world.X));
+            const clampedT = Math.max(-4.0, Math.min(4.0, world.T));
+            const sPt = fromViewer(clampedX, clampedT, state.betaView, state.mode);
+            state.events[state.dragTarget] = {
+              x: Math.max(-4.2, Math.min(4.2, sPt.x)),
+              t: Math.max(-4.2, Math.min(4.2, sPt.t))
+            };
+          }
+          renderAll();
+        } else {
+          const hit = hitTest(px, py);
+          if (hit !== state.hoverTarget) {
+            state.hoverTarget = hit;
+            el.minkowskiCanvas.style.cursor = hit ? (hit === 'slice' ? 'ns-resize' : 'grab') : 'default';
+            drawMinkowski();
+          }
+        }
+      });
+
+      function endDrag(e) {
+        if (state.dragTarget) {
+          state.dragTarget = null;
+          el.minkowskiCanvas.style.cursor = 'default';
+          if (e.pointerId !== undefined && el.minkowskiCanvas.hasPointerCapture(e.pointerId)) {
+            el.minkowskiCanvas.releasePointerCapture(e.pointerId);
+          }
+          renderAll();
+        }
+      }
+      el.minkowskiCanvas.addEventListener('pointerup', endDrag);
+      el.minkowskiCanvas.addEventListener('pointercancel', endDrag);
+
+      // ============================================================
+      // 11. Control Event Listeners
+      // ============================================================
+      el.modeLorentzBtn.addEventListener('click', () => {
+        if (state.mode === 'lorentz') return;
+        state.mode = 'lorentz';
+        renderAll();
+      });
+      el.modeGalileanBtn.addEventListener('click', () => {
+        if (state.mode === 'galilean') return;
+        state.mode = 'galilean';
+        renderAll();
+      });
+
+      for (const tab of el.scenarioTabs) {
+        tab.addEventListener('click', () => {
+          state.scenario = tab.dataset.scenario;
+          state.isPlaying = false;
+          state.tNow = SCENARIO_DEFAULT_T[state.scenario];
+          el.timeSlider.value = state.tNow.toFixed(2);
+          renderAll();
+        });
+      }
+
+      el.betaSlider.addEventListener('input', () => {
+        state.beta = parseFloat(el.betaSlider.value);
+        if (state.viewerFrame === 'Sp') {
+          state.isBoosting = false;
+          state.betaView = state.beta;
+          state.targetBetaView = state.beta;
+        }
+        renderAll();
+      });
+
+      for (const btn of el.betaQuicks) {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.beta);
+          state.beta = val;
+          el.betaSlider.value = val.toFixed(2);
+          if (state.viewerFrame === 'Sp') {
+            state.animStartBeta = state.betaView;
+            state.targetBetaView = val;
+            state.animStartTime = performance.now();
+            state.isBoosting = Math.abs(state.targetBetaView - state.betaView) > 0.0005;
+            if (state.isBoosting) ensureLoop();
+            else state.betaView = val;
+          }
+          renderAll();
+        });
+      }
+
+      el.viewSBtn.addEventListener('click', () => startBoostTo('S'));
+      el.viewSpBtn.addEventListener('click', () => startBoostTo('Sp'));
+
+      el.timeSlider.addEventListener('input', () => {
+        state.isPlaying = false;
+        state.tNow = parseFloat(el.timeSlider.value);
+        renderAll();
+      });
+
+      el.playPauseBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        updateUI();
+        if (state.isPlaying) {
+          if (state.tNow >= 4.78) state.tNow = -0.5;
+          ensureLoop();
+        }
+      });
+
+      el.resetTimeBtn.addEventListener('click', () => {
+        state.isPlaying = false;
+        state.tNow = SCENARIO_DEFAULT_T[state.scenario];
+        el.timeSlider.value = state.tNow.toFixed(2);
+        renderAll();
+      });
+
+      el.toggleSpGrid.addEventListener('change', () => {
+        state.showSpGrid = el.toggleSpGrid.checked;
+        renderAll();
+      });
+      el.toggleLightCone.addEventListener('change', () => {
+        state.showLightCone = el.toggleLightCone.checked;
+        renderAll();
+      });
+      el.toggleHyperbola.addEventListener('change', () => {
+        state.showHyperbola = el.toggleHyperbola.checked;
+        renderAll();
+      });
+
+      for (const btn of el.presetBtns) {
+        btn.addEventListener('click', () => {
+          const p = EVENT_PRESETS[btn.dataset.preset];
+          if (p) {
+            state.events.A = { ...p.A };
+            state.events.B = { ...p.B };
+            renderAll();
+          }
+        });
+      }
+
+      // Theme toggle wiring
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      function syncThemeBtnLabel() {
+        if (!themeToggleBtn) return;
+        const isLight = document.documentElement.classList.contains('light');
+        themeToggleBtn.textContent = isLight ? '切换深色' : '切换浅色';
+      }
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+          const isLight = document.documentElement.classList.toggle('light');
+          try {
+            localStorage.setItem('spacetime-theme', isLight ? 'light' : 'dark');
+          } catch (e) {}
+          syncThemeBtnLabel();
+          window.dispatchEvent(new Event('themechange'));
+        });
+        syncThemeBtnLabel();
+      }
+
+      // Live theme sync
+      window.addEventListener('themechange', () => {
+        syncThemeBtnLabel();
+        renderAll();
+      });
+
+      // Responsive HiDPI resizing
+      const ro = new ResizeObserver(() => {
+        renderAll();
+      });
+      ro.observe(el.minkowskiCanvas.parentElement);
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
